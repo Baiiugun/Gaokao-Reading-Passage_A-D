@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VYMxpeV5tVRRw1s2NfbFtEEuuPEaRd/J5FTHlMhDhL0='; style-src 'unsafe-inline'; img-src data:; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-FWpJAkri8K/lFMjQBLpNAauz+wDXpslIXp839INd7+Q='; style-src 'unsafe-inline'; img-src data:; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; form-action 'none'; base-uri 'none'">
 <title>教师入口 · 高考英语阅读 A–D</title>
 <link rel="icon" href="data:,">
 <style>
@@ -82,6 +82,22 @@ a[aria-disabled=true]{pointer-events:none;opacity:.5}
 #activity button{grid-template-columns:minmax(0,1fr)}
 .classHead{flex-wrap:wrap;gap:6px}.classroom .help{margin-bottom:0}
 @media(max-width:580px){.try{padding:8px 10px}.classroom .actions button{padding:8px 10px;font-size:14px}#waiting{padding:15px}.bar a{font-size:13px}}
+#taskPanel{margin:16px 0 0;border-top:1px solid var(--rule);padding:18px 0 0}
+.taskGrid{display:grid;grid-template-columns:1fr 1.3fr;gap:16px}.taskBlock{padding:18px;background:#f6f9f6;border-radius:13px;min-width:0}
+#taskPanel label{display:block;font-size:13px;color:var(--muted);margin:11px 0 5px}
+#taskPanel select,#taskPanel input{width:100%;padding:10px;background:#fff}
+.switches,.pair,#people,.linkButtons{display:flex;gap:8px;flex-wrap:wrap}
+.switches{margin:13px 0}.switches button{flex:1 1 auto}
+.switches button[aria-pressed=true],#people button[aria-pressed=true]{color:var(--green);background:#e3f2e8;border-color:#74ad97}
+#people{margin:12px 0}#people button,#reroll,.linkButtons button,#closeTask,#makeDesk{padding:6px 11px;font-size:14px}
+#taskPanel .pair select{flex:2 1 180px}#taskPanel .pair select+select{flex:1 1 88px}
+#previewBox{margin-top:13px}#previewBox small{display:block;margin-top:6px}
+.taskFoot,.linkRow{padding:13px 0;flex-wrap:wrap}.linkRow{border-top:1px solid var(--rule)}
+#dispatchNote:not(:empty){background:#fff5dd;color:#694813;border-radius:8px;padding:10px 14px}
+#sentTasks summary{font-size:16px;font-weight:650}#sentList small,.linkRow small{display:block}
+#linkRows{max-height:340px;overflow:auto}#taskPanel .row{flex-wrap:wrap}
+#generated{margin:6px 0 15px}#sentList{max-height:380px;overflow:auto}
+@media(max-width:760px){.taskGrid{grid-template-columns:1fr}.taskBlock{padding:13px}.taskFoot .primary{width:100%}.switches button{font-size:14px;padding-inline:8px}#taskPanel .pair select{flex-basis:140px}}
 </style>
 </head>
 <body>
@@ -103,9 +119,45 @@ a[aria-disabled=true]{pointer-events:none;opacity:.5}
 <button class="primary" id="signin">登录实时课堂 →</button></form></div>
 <div id="liveTools" hidden><div class="row classHead"><h2>我的课堂　<span id="roomCode"></span></h2><small id="account"></small></div>
 <p>请把下方的课堂链接私发给学生。普通学生首页仅供自练，老师看不到那里的进度。</p>
-<div class="actions"><button id="copyLink" class="primary">复制课堂链接</button><a class="try" id="tryLive" target="_blank" rel="noopener noreferrer">打开本班学生页 ↗</a><button id="pause">暂停接收</button><button id="logout">退出登录</button></div>
+<div class="actions"><button id="newTask" class="primary" aria-expanded="false" aria-controls="taskPanel">＋ 布置作业</button><button id="copyLink">复制课堂链接</button><a class="try" id="tryLive" target="_blank" rel="noopener noreferrer">打开本班学生页 ↗</a><button id="pause">暂停接收</button><button id="logout">退出登录</button></div>
 <input hidden id="invite" readonly aria-label="课堂链接"></div>
 <p id="liveState" role="status"></p>
+<section id="taskPanel" hidden>
+<div class="row"><h2>布置作业</h2><button id="closeTask" aria-label="收起布置作业">收起 ↑</button></div>
+<p id="dispatchState" role="status"></p>
+<div class="taskGrid">
+<div class="taskBlock">
+<h3>1　选择学生</h3>
+<div class="switches"><button id="oneGroup" aria-pressed="true">指定学生</button><button id="allGroup" aria-pressed="false">全班</button></div>
+<div id="personFields">
+<label for="names">姓名拼音缩写，可用空格或逗号分隔</label>
+<input id="names" placeholder="例如 LXM, ZY" autocomplete="off" maxlength="2600">
+<div id="people"></div>
+<button id="makeDesk">生成学生专属链接</button>
+</div>
+<p id="wholeNote" hidden>全班共用一个测试链接，每名同学填写自己的缩写后作答。</p>
+</div>
+<div class="taskBlock">
+<h3>2　选择内容</h3>
+<div class="switches"><button id="byPaper" aria-pressed="true">套题 / 单篇</button><button id="bySkill" aria-pressed="false">按题型</button></div>
+<label for="source">试卷类型</label>
+<select id="source"><option value="">请选择试卷类型</option><option value="2025">2025 模拟考</option><option value="2026">2026 模拟考</option><option value="高考题">高考真题</option><option value="联考题">联考卷</option><option value="all" hidden>全部题库</option></select>
+<div id="paperFields" hidden>
+<label for="assignPaper">套卷与范围</label>
+<div class="pair"><select id="assignPaper"></select><select id="assignPart" aria-label="布置范围"><option value="ABCD">整卷 A–D</option><option value="A">A 篇</option><option value="B">B 篇</option><option value="C">C 篇</option><option value="D">D 篇</option></select></div>
+</div>
+<div id="skillFields" hidden>
+<label for="skillType">题型与题量 · 每篇取一题</label>
+<div class="pair"><select id="skillType"></select><select id="skillSize" aria-label="专项题量"></select></div>
+</div>
+<div id="previewBox" hidden><div class="row"><strong id="taskSummary"></strong><button id="reroll" hidden>换一组</button></div><div id="sample"></div></div>
+</div></div>
+<div class="row taskFoot"><small id="taskHint">请选择布置内容</small><button id="dispatch" class="primary" disabled>布置并生成链接</button></div>
+<p role="status" id="dispatchNote"></p>
+<div id="generated" hidden><h3 id="linkHeading">学生链接</h3><p>专属链接打开作业列表，测试链接直达本次练习。只发给对应学生。</p><div id="linkRows"></div>
+<input id="manualLink" hidden readonly aria-label="手动复制学生链接"></div>
+<details id="sentTasks"><summary id="sentTitle">已布置的作业</summary><div id="sentList"></div></details>
+</section>
 <div id="monitor" hidden>
 <div class="row"><h2>实时作答</h2><button id="updateFeed">立即刷新</button></div>
 <div id="arrivals"></div>
@@ -172,12 +224,15 @@ const ReadingLive = (() => {
     return {jwt:data.access_token,ttl:Number(data.expires_in)||3600};
   }
   async function request(action,proof,params={},jwt='') {
-    const response=await fetch(url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+    const tasks=action.startsWith('tasks:');
+    if(tasks)action=action.slice(6);
+    const response=await fetch(tasks?url.replace('reading_ad_live_v1','reading_ad_tasks_v1'):url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
       mode:'cors',cache:'no-store',redirect:'error',
       headers:{'Content-Type':'application/json',apikey:anon,Authorization:'Bearer '+(jwt||anon)},
       body:JSON.stringify({p_action:action,p_params:{proof,...params}}),signal:AbortSignal.timeout(10000)});
     const data=await response.json();
     if(!response.ok) {
+      if(tasks&&(data.code==='PGRST202'||response.status===404))throw Error('未启用自动派发');
       if(data.code==='PGRST202'||response.status===404)throw Error('课堂尚未启用，请核对安装 SQL。');
       if(data.code==='42501')throw Error(jwt?'已登录，但该账户未通过原教师权限检查。':'课堂邀请已失效。');
       if(response.status===401)throw Error('登录已失效，请重新登录。');
@@ -211,6 +266,62 @@ const ReadingLive = (() => {
   return {login,request,access,valid,hash,seal,read};
 })();
 
+// The same ordered, public question catalogue is used by learner and teacher.
+// Version the ordered IDs so future additions cannot silently change a shared test.
+function buildTaskModel(sets){
+ const version='c510809e',types='444454444341244414511417414175241443414476462711423744454424214612471273446114143111471147414111711151134221123511674674111431611111114141547631141121161114651311167111114741341441121416173117415211311116151114211614651247434121315441374111724411164344174111141731477454121141713471114121135415171141411141113172657424411413475417242731416471114211631411777117214111713467344211173475177117111112761343317111613411157617411113714111114313431613174617111136411141717114313471411147111111743275144111113674571314116411513474311111113114361417111511346347116131611471151111111511141131444113717113141111117131414511317111511113711117112713411111617121111113177146141174711316115411111311636117121117165311117271311411151175114131111171115114511713111117141411115173711111114513176144111116413572171112111117341157115511121316117121137111167157121111161317617112141111131745711161117561314116111111141117111661717141315611111113141147221311517146117111131117171147612174713141116612611411153117211111713151671112116761115314112114731411511611114761112314111117635511667112111113576417111611111131117126713711111151111113717441156111311561716147112113476671115111163111161117114111713116114121111711141316111161613171111111151761114371121111117341517251115131171716411635111141117111171111141317111211611141435111171713171164711111473111517141411463111345114364111761157116111513711157121611411151317111113711151111111111414117316112415661311147121111113471211124111111311117111114613451117112114716367614114117111345116141111517111347142131771113117114116141471131112161713164117124511511471374114537611311147114154171646317112411141171131112111714351117121111147171436116131111116117111111711314767111113611171654612113161716211112111131671471311411711173114611116731144165112711413111117112214171375111116164511173211111111111371115111111711317411112141411361457111426731111611111617111151311';
+ const skills=['套题','细节定位','信息整合','词义推断','推理判断','观点态度','写作目的与结构','主旨概括'];
+ const pool=[],lookup=new Map(),normal=new Map();
+ const key=ids=>JSON.stringify(ids);
+ for(const [code,set] of Object.entries(sets)){
+   const group=set.group==='模拟题'?set.year:set.group;
+   for(const letter of 'ABCD')for(const q of set.parts[letter].qs){
+     const row={code,group,letter,q,source:set.name+' · '+letter+' 篇 · 第 '+q.number+' 题',
+       index:pool.length,skill:Number(types[pool.length])};
+     lookup.set(q.id,row);pool.push(row);
+   }
+   for(const letters of ['ABCD','A','B','C','D']){
+     const ids=Array.from(letters).flatMap(l=>set.parts[l].qs.map(q=>q.id));
+     normal.set(key(ids),{code,set,letters,name:set.name+' · '+(letters==='ABCD'?'整卷':letters+' 篇'),skill:0});
+   }
+ }
+ function describe(ids){
+   const standard=normal.get(key(ids));
+   if(standard)return standard;
+   const rows=ids.map(id=>lookup.get(id));
+   if(!rows.length||rows.length>4||rows.some(r=>!r||r.skill!==rows[0].skill)||
+     new Set(rows.map(r=>r.code+'#'+r.letter)).size!==rows.length)throw Error('此题组与当前题库不匹配。');
+   const skill=rows[0].skill,name=skills[skill]+'专项 · '+rows.length+' 题',parts={},letters='ABCD'.slice(0,rows.length);
+   rows.forEach((r,i)=>{
+     const article=sets[r.code].parts[r.letter];
+     parts[letters[i]]={blocks:article.blocks,qs:[{...r.q,number:i+1}],source:r.source,original:r};
+   });
+   return {code:'R'+skill,set:{name,parts},letters,name,skill};
+ }
+ function decode(spec){
+   if(typeof spec!=='string'||spec.length>110||!/^([a-f0-9]{8})-([a-f0-9]{20})(\.[a-z0-9]{1,3}){1,15}$/.test(spec))
+     throw Error('作业链接不完整，请让老师重新复制。');
+   const [id,...refs]=spec.split('.');
+   if(!id.startsWith(version+'-'))throw Error('题库版本不一致，请刷新网页。');
+   const ids=refs.map(x=>pool[parseInt(x,36)]?.q.id);
+   const context=describe(ids);
+   if(refs.some((x,i)=>lookup.get(ids[i]).index.toString(36)!==x))throw Error('题目编号无效。');
+   return {id,spec,ids,title:context.name,skill:context.skill};
+ }
+ function create(ids){
+   describe(ids);
+   const uid=Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>n.toString(16).padStart(2,'0')).join('');
+   return decode(version+'-'+uid+'.'+ids.map(k=>lookup.get(k).index.toString(36)).join('.'));
+ }
+ function parseLink(query){
+   if(!query.has('work')&&!query.has('tasks'))return [];
+   const raw=query.get(query.has('work')?'work':'tasks').split('~');
+   if(!query.has('live')||raw.length>12||(query.has('work')&&(raw.length!==1||query.has('tasks'))))throw Error('作业链接有误，请重新打开原链接。');
+   return raw.map(decode);
+ }
+ return {skills,pool,lookup,describe,create,decode,parseLink};
+}
+
 'use strict';
 (() => {
 const $ = id => document.getElementById(id);
@@ -224,6 +335,18 @@ for (const [code, set] of Object.entries(sets)) {
       code, scope, questions, title: set.name + ' · ' + (scope === 'ABCD' ? '整卷' : scope + ' 篇')
     });
   }
+}
+const TaskBook=buildTaskModel(sets);
+function paperFor(ids){
+ const key=JSON.stringify(ids);
+ if(scopes.has(key))return scopes.get(key);
+ const d=TaskBook.describe(ids);
+ const questions=[...d.letters].map(letter=>{
+   const part=d.set.parts[letter];
+   return {...part.qs[0],letter,blocks:part.blocks,source:part.source};
+ });
+ const paper={code:d.code,title:d.name,scope:d.letters,questions};
+ scopes.set(key,paper);return paper;
 }
 const reports = [];
 let selected, tab = 'answers', busy = false;
@@ -243,7 +366,10 @@ function parseReport(data,live=null) {
   requireValue(object(s) && s.done === (live?live.done:true) && s.version === 'reading-ad-3.0', '仅支持本系统 V3.2 已交卷的答卷文件');
   requireValue(Array.isArray(itemIds) && itemIds.length <= 15 && itemIds.every(i => string(i, 200)));
   // Older exports have paper="receipt". Identify the exact scope by its ordered question IDs.
-  const paper = scopes.get(JSON.stringify(itemIds));
+  let paper;
+  try{paper=paperFor(itemIds)}catch{}
+  const work=data.work==null?null:TaskBook.decode(data.work);
+  if(work)requireValue(JSON.stringify(work.ids)===JSON.stringify(itemIds),'指定作业与答卷题号不匹配。');
   requireValue(paper, '题组与当前 126 套题库不匹配，请核对卷号和版本');
   const byNumber = new Map(paper.questions.map(q => [String(q.number), q]));
   for (const values of [s.first, s.answers]) {
@@ -275,7 +401,7 @@ function parseReport(data,live=null) {
   const time = new Date(submittedAt).toLocaleString('zh-CN', {hour12:false});
   if(live)requireValue(['lookup','exam'].includes(s.mode)&&paper.scope.includes(s.letter)&&byNumber.get(String(s.active))?.letter===s.letter);
   const key = live?live.id:JSON.stringify([student,submittedAt,itemIds,s,vocabulary]);
-  return {key,live:live?.id, student, time, paper, done, changed, quotes, vocabulary, s};
+  return {key,work,live:live?.id, student, time, paper, done, changed, quotes, vocabulary, s};
 }
 
 // Imported text is never evaluated or interpolated into HTML.
@@ -389,6 +515,271 @@ $('pack').onchange=async e=>{
  }catch(err){$('keyState').textContent=err instanceof SyntaxError?'解析文件格式错误。':err.message}
 };
 const arrivals=new Map();
+// Personal and direct links work independently of the optional inbox RPC.
+const taskDesk=(()=>{
+ let whole=false,skillMode=false,current=[],records=[],storageKey='',delivery='checking',busy=false;
+ const validCode=v=>typeof v==='string'&&/^[A-Z0-9_-]{1,24}$/.test(v);
+ const names=()=>[...new Set($('names').value.toUpperCase().split(/[\s,，、;；]+/).filter(Boolean))];
+ const notice=text=>{$('dispatchNote').textContent=text};
+ const button=(parent,text,fn)=>{
+   const b=put(parent,'button',text);
+   b.onclick=fn;return b;
+ };
+ const options=(select,values)=>{
+   select.replaceChildren();
+   for(const [id,title] of values)put(select,'option',title).value=id;
+ };
+ function panel(open){
+   $('newTask').setAttribute('aria-expanded',String(open));
+   $('taskPanel').hidden=!open;
+   if(open){refresh();$('taskPanel').scrollIntoView({block:'nearest'})}
+ }
+ $('newTask').onclick=()=>panel($('taskPanel').hidden);
+ $('closeTask').onclick=()=>panel(false);
+ function people(){
+   const codes=[...new Set([...arrivals.values(),...reports.filter(r=>r.live)].map(r=>r.student).concat(records.flatMap(r=>r.targets)))].filter(validCode).sort();
+   const box=$('people');box.replaceChildren();
+   if(!codes.length)put(box,'small','可以先输入缩写，学生无需提前报到。');
+   const chosen=names();
+   for(const code of codes){
+     const b=button(box,code,()=>{
+       const picked=new Set(names());
+       if(picked.has(code))picked.delete(code);else picked.add(code);
+       $('names').value=[...picked].join(', ');recipients();
+     });
+     b.setAttribute('aria-pressed',String(chosen.includes(code)));
+   }
+ }
+ function clearLinks(){
+   $('generated').hidden=true;$('linkRows').replaceChildren();$('manualLink').value='';$('manualLink').hidden=true;
+   notice('');
+ }
+ function recipients(){
+   clearLinks();
+   $('personFields').hidden=whole;$('wholeNote').hidden=!whole;
+   $('oneGroup').setAttribute('aria-pressed',String(!whole));
+   $('allGroup').setAttribute('aria-pressed',String(whole));
+   people();summary();
+ }
+ $('oneGroup').onclick=()=>{whole=false;recipients()};
+ $('allGroup').onclick=()=>{whole=true;recipients()};
+ $('names').oninput=recipients;
+ function requireTargets(){
+   const result=whole?[]:names();
+   if(!whole&&!result.length)throw Error('请先选择或输入学生缩写，也可选择全班。');
+   if(result.length>100||result.some(c=>!validCode(c)))throw Error('一次最多 100 人，每个缩写限 1–24 位字母、数字、横线或下划线。');
+   return result;
+ }
+ function summary(){
+   const desc=current.length?TaskBook.describe(current):null;
+   $('previewBox').hidden=!desc;
+   $('taskSummary').textContent=desc?desc.name:'';
+   $('reroll').hidden=!skillMode;
+   $('sample').replaceChildren();
+   if(desc?.skill)for(const id of current){
+     const r=TaskBook.lookup.get(id);
+     put($('sample'),'small',r.source+'　'+r.q.stem);
+   }
+   const count=whole?'全班':names().length+' 人';
+   $('taskHint').textContent=desc?count+'　·　'+desc.name+'　·　共 '+current.length+' 题':'请选择试卷类型和布置内容';
+   $('dispatch').disabled=!desc||busy||!classroomOpen||!storageKey;
+   $('makeDesk').disabled=!classroomOpen||busy||!storageKey;
+   $('taskPanel').querySelector('.taskGrid').inert=busy;
+ }
+ const matches=r=>$('source').value==='all'||r.group===$('source').value;
+ function paper(){
+   clearLinks();
+   const set=sets[$('assignPaper').value];
+   current=set?[...$('assignPart').value].flatMap(l=>set.parts[l].qs.map(q=>q.id)):[];
+   summary();
+ }
+ function bySkill(){
+   const available=new Map();
+   for(const r of TaskBook.pool){
+     if(!matches(r)||r.skill!==Number($('skillType').value))continue;
+     const id=r.code+'#'+r.letter;
+     if(!available.has(id))available.set(id,[]);
+     available.get(id).push(r.q.id);
+   }
+   return [...available.values()];
+ }
+ function shuffle(){
+   clearLinks();
+   const pool=bySkill(),n=Number($('skillSize').value),before=current.join('|');
+   for(let pass=0;pass<5;pass++){
+     const buckets=pool.slice();current=[];
+     while(buckets.length&&current.length<n){
+       const [bucket]=buckets.splice(Math.floor(Math.random()*buckets.length),1);
+       current.push(bucket[Math.floor(Math.random()*bucket.length)]);
+     }
+     if(current.join('|')!==before)break;
+   }
+   summary();
+ }
+ function sizes(){
+   const max=Math.min(4,bySkill().length),size=Number($('skillSize').value)||3;
+   options($('skillSize'),Array.from({length:max},(_,i)=>[i+1,(i+1)+' 题']));
+   $('skillSize').value=String(Math.min(size,max));
+   shuffle();
+   if(!max)$('taskHint').textContent='此类试卷没有匹配题目，请更换范围。';
+ }
+ function source(){
+   const group=$('source').value;
+   $('paperFields').hidden=skillMode||!group;
+   $('skillFields').hidden=!skillMode;
+   if(skillMode)return sizes();
+   options($('assignPaper'),Object.entries(sets).filter(([id,p])=>
+     (p.group==='模拟题'?p.year:p.group)===group).map(([id,p])=>[id,p.name]));
+   $('assignPart').value='ABCD';paper();
+ }
+ function mode(special){
+   skillMode=special;
+   $('byPaper').setAttribute('aria-pressed',String(!special));$('bySkill').setAttribute('aria-pressed',String(special));
+   $('source').querySelector('option[value="all"]').hidden=!special;
+   $('source').querySelector('option[value=""]').disabled=special;
+   if(special&&!$('source').value)$('source').value='all';
+   if(!special&&$('source').value==='all')$('source').value='';
+   source();
+ }
+ options($('skillType'),TaskBook.skills.slice(1).map((title,i)=>[i+1,title]));
+ $('byPaper').onclick=()=>mode(false);$('bySkill').onclick=()=>mode(true);
+ $('source').onchange=source;$('assignPaper').onchange=$('assignPart').onchange=paper;
+ $('skillType').onchange=sizes;$('skillSize').onchange=$('reroll').onclick=shuffle;
+ function linkFor(code,record,straight){
+   if(!studentURL()||!classroomOpen)throw Error('课堂已暂停，请恢复接收后再复制。');
+   const url=new URL(studentURL()),params=new URLSearchParams(url.hash.slice(1));
+   if(code)params.set('student',code);
+   if(straight)params.set('work',record.spec);
+   else{
+     const items=records.filter(t=>!t.targets.length||t.targets.includes(code));
+     const specs=[...new Set([...(record?[record.spec]:[]),...items.map(r=>r.spec)])].slice(0,12);
+     if(specs.length)params.set('tasks',specs.reverse().join('~'));
+   }
+   url.hash=params.toString();return url.href;
+ }
+ async function copyLink(code,record,straight){
+   const g=generation;
+   try{
+     const url=linkFor(code,record,straight),what=(code||'全班')+' · '+(straight?'测试直达链接':'学生专属链接');
+     try{
+       await navigator.clipboard.writeText(url);
+       if(g===generation)notice(what+'已复制，请私发给对应学生。');
+     }catch{
+       if(g!==generation)return;
+       $('manualLink').hidden=false;$('manualLink').value=url;$('manualLink').select();
+       notice(what+'已选中，请手动复制。');
+     }
+   }catch(e){notice(e.message)}
+ }
+ function showLinks(targets,record){
+   $('generated').hidden=false;$('linkRows').replaceChildren();$('manualLink').hidden=true;$('manualLink').value='';
+   $('linkHeading').textContent=record?record.title+'　·　'+record.id.slice(-5).toUpperCase():'学生专属链接';
+   for(const code of targets.length?targets:['']){
+     const row=put($('linkRows'),'div',null,'row linkRow');
+     put(row,'strong',code||'全班通用');
+     const controls=put(row,'div',null,'linkButtons');
+     if(code)button(controls,'复制专属链接',()=>copyLink(code,record,false)).className='deskLink';
+     if(record)button(controls,'复制测试链接',()=>copyLink(code,record,true)).className='primary directLink';
+   }
+   $('generated').scrollIntoView({block:'nearest'});
+ }
+ $('makeDesk').onclick=()=>{
+   try{showLinks(requireTargets(),null);notice('专属链接包含最近 12 份适用的作业，学生打开后可自行选择。')}
+   catch(e){notice(e.message)}
+ };
+ function historyList(){
+   $('sentTitle').textContent='已布置的作业（'+records.length+'）';
+   const box=$('sentList');box.replaceChildren();
+   for(const record of records){
+     const rows=reports.filter(r=>r.live&&r.work?.spec===record.spec&&(!record.targets.length||record.targets.includes(r.student)));
+     const started=new Set(rows.map(r=>r.student)),done=new Set(rows.filter(r=>r.s.done).map(r=>r.student));
+     const row=put(box,'div',null,'row linkRow'),text=put(row,'div');
+     put(text,'strong',record.title+' · '+record.id.slice(-5).toUpperCase());
+     put(text,'small',(record.targets.join('、')||'全班')+' · '+new Date(record.at).toLocaleString('zh-CN'));
+     put(text,'small',(record.sent?'已自动派发':'链接派发')+' · '+started.size+' 人开始 · '+done.size+' 人交卷');
+     const controls=put(row,'div',null,'linkButtons');
+     button(controls,'查看链接',()=>{showLinks(record.targets,record);notice('请核对学生缩写，再复制相应链接。')});
+     if(rows.length)button(controls,'查看作答',()=>{
+       selected=rows[0];tab='answers';$('search').value='';reveal();$('room').scrollIntoView({block:'start'});
+     });
+   }
+ }
+ function refresh(){people();historyList();summary()}
+ function status(){
+   $('dispatchState').textContent=delivery==='cloud'?'自动派发已连接。布置后，学生留在本班选卷页即可收到，也能用测试链接直达。':
+     delivery==='checking'?'正在检查自动派发…':'链接派发 · 生成后请私发链接。布置记录加密保存在本浏览器，学生打开链接后收到作业。';
+ }
+ function persist(){
+   try{localStorage.setItem(storageKey,JSON.stringify(records.slice(0,200).map(({spec,packet,sent})=>({spec,packet,sent}))));return true}
+   catch{return false}
+ }
+ async function loadRows(g,rows,cloud){
+   const secret=session.secret;
+   for(const row of rows){
+     try{
+       const task=TaskBook.decode(row.spec);
+       const data=await ReadingLive.read(secret,{packet:row.packet,id:await ReadingLive.hash('tasks/'+task.id),revision:1,done:true});
+       if(g!==generation)return;
+       if(data.spec!==task.spec||!Number.isFinite(data.at)||!Array.isArray(data.targets)||!data.targets.every(validCode))continue;
+       const old=records.find(r=>r.spec===task.spec);
+       if(old){if(cloud)old.sent=true;continue}
+       records.push({...task,packet:row.packet,targets:data.targets,at:data.at,sent:cloud||row.sent===true});
+     }catch{}
+   }
+ }
+ async function boot(g){
+   status();
+   const key=await ReadingLive.access('tasks-local',session.secret);
+   if(g!==generation)return;
+   storageKey='reading:teacher-tasks:'+key;
+   try{await loadRows(g,JSON.parse(localStorage.getItem(storageKey)||'[]'),false)}catch{}
+   if(g!==generation)return;
+   refresh();
+   try{
+     const list=await rpc('tasks:list',{});
+     if(g!==generation)return;
+     await loadRows(g,list,true);
+     if(g!==generation)return;
+     delivery='cloud';
+   }catch{if(g!==generation)return;delivery='links'}
+   records.sort((a,b)=>b.at-a.at);status();refresh();
+ }
+ $('dispatch').onclick=async()=>{
+   if(busy||!current.length||!session?.secret||!classroomOpen)return;
+   const g=generation,secret=session.secret;
+   busy=true;summary();
+   try{
+     const targets=requireTargets(),task=TaskBook.create(current),at=Date.now();
+     const packet=await ReadingLive.seal(secret,'tasks/'+task.id,1,true,{targets,at,spec:task.spec});
+     if(g!==generation)return;
+     const record={...task,targets,packet,at,sent:false};
+     if(delivery!=='links'){
+       const addresses=await Promise.all(targets.map(name=>ReadingLive.access('address',secret+'/'+name)));
+       if(g!==generation)return;
+       try{
+         const result=await rpc('tasks:publish',{spec:task.spec,packet,targets:addresses});
+         record.sent=result?.id===task.id;
+       }catch{}
+       if(g!==generation)return;
+     }
+     records.unshift(record);
+     const saved=persist();
+     showLinks(targets,record);refresh();
+     notice((record.sent?'已自动派发，学生在本班选卷页可收到作业。':'链接已生成，尚未确认自动派发。请复制测试链接发给学生。')+
+       (saved?'':' 本机未能保存，请立即复制链接。'));
+   }catch(e){if(g===generation)notice(e.message)}
+   finally{if(g===generation){busy=false;summary()}}
+ };
+ function reset(){
+   busy=false;storageKey='';records=[];whole=false;delivery='checking';
+   $('names').value='';$('manualLink').value='';$('manualLink').hidden=true;
+   $('linkRows').replaceChildren();$('generated').hidden=true;$('linkHeading').textContent='';
+   $('people').replaceChildren();$('sentList').replaceChildren();$('sentTasks').open=false;
+   $('source').value='';mode(false);recipients();notice('');status();panel(false);
+ }
+ return {refresh,boot,reset,summary};
+})();
+
 let polling=false;
 function studentURL(){
  if(!session?.secret||location.protocol!=='https:')return '';
@@ -428,7 +819,7 @@ function drawMonitor(force=false){
    const header=put(card,'div',null,'row');
    put(header,'strong',r.student);
    put(header,'span',label(r),'state');
-   put(card,'small',r.paper.title);
+   put(card,'small',(r.work?'作业 '+r.work.id.slice(-5).toUpperCase()+' · ':'')+r.paper.title);
    const meter=put(card,'progress');meter.max=r.paper.questions.length;meter.value=r.done;
    meter.setAttribute('aria-label',r.student+' 已答题数');
    const n=r.s.active,choice=r.s.answers[n],first=r.s.first[n];
@@ -449,12 +840,13 @@ function reveal(){
  $('intro').hidden=true;$('room').hidden=$('tools').hidden=false;list();
 }
 function switchLabel(value){
+ const changed=classroomOpen!==value;
  classroomOpen=value;$('pause').textContent=value?'暂停接收':'恢复接收';
- $('copyLink').disabled=!value||!studentURL();updateDoor();
+ $('copyLink').disabled=!value||!studentURL();$('newTask').disabled=$('copyLink').disabled;updateDoor();if(changed)taskDesk.summary();
 }
 function exitLive(msg=''){
  generation++;clearTimeout(timer);clearTimeout(expiry);
- session=null;cursor=0;bad=0;polling=false;
+ session=null;cursor=0;bad=0;polling=false;taskDesk.reset();
  arrivals.clear();$('arrivals').replaceChildren();$('activity').replaceChildren();
  $('roomCode').textContent='';$('monitor').hidden=$('manualImport').hidden=true;
  updateDoor();offline=false;solutions.clear();loading.clear();
@@ -478,7 +870,7 @@ async function poll(g,first=false){
      $('monitor').hidden=$('manualImport').hidden=false;$('intro').hidden=true;
      $('signArea').hidden=true;$('liveTools').hidden=false;
      $('account').textContent=$('email').value.trim();
-     $('email').value='';library();
+     $('email').value='';library();taskDesk.boot(g);
    }
    let changed=false,arrived=false;
    for(const row of data.rows){
@@ -501,6 +893,7 @@ async function poll(g,first=false){
    }
    if(changed||first&&reports.length)reveal();
    drawMonitor(first||changed||arrived);
+   if(first||changed||arrived)taskDesk.refresh();
    const cloud=reports.filter(r=>r.live);
    liveStatus((data.open?'每 2 秒接收一次':'已暂停')+'　'+cloud.filter(r=>!r.s.done).length+' 份未交 · '+cloud.filter(r=>r.s.done).length+
      ' 份已交 · 上次检查 '+new Date().toLocaleTimeString('zh-CN')+(bad?' · 有 '+bad+' 条无效更新已跳过':''));
@@ -564,7 +957,7 @@ function list() {
     put(row, 'strong', r.student);
     put(row,'small',r.preview?'':r.done + '/' + r.paper.questions.length+' 题');
     put(entry,'small',label(r));
-    put(entry, 'small', r.paper.title);
+    put(entry, 'small', (r.work?'作业 · ':'')+r.paper.title);
     put(entry, 'time', r.time);
     entry.onclick = () => {
       selected = r;
@@ -581,7 +974,7 @@ function detail() {
   $('detail').hidden = !selected;
   if (!selected) return;
   const {paper, student, time, done, changed, s, quotes, vocabulary} = selected;
-  $('title').textContent = student + '　' + paper.title;
+  $('title').textContent = student + '　' + (selected.work?'作业 · ':'') + paper.title;
   fetchKeys(paper);
   const same=lastRow&&lastRow===selected.key;
   lastRow=selected.key;
@@ -615,7 +1008,7 @@ function detail() {
       if(selected.live&&!s.done&&n===s.active)shortcut.classList.add('here');
       shortcut.onclick=()=>row.scrollIntoView({block:'start'});
       const top = put(row,'div',null,'row');
-      put(top,'strong', q.letter + ' 篇 · 第 ' + n + ' 题');
+      put(top,'strong',q.source?'专项第 '+n+' 题 · '+q.source:q.letter + ' 篇 · 第 ' + n + ' 题');
       if(selected.live&&!s.done&&n===s.active)row.classList.add('current');
       if(!selected.preview)put(top,'span','首答 ' + (first || '—') + (s.done?'　最终 ':'　当前 ') + (final || '留空'), final ? 'flag' : 'flag gap');
       put(row,'p',q.stem,'stem');
