@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-yRnCeR6+io7pM+xtR7RfzYSdasEw/8KQIAvahW4WAjY='; style-src 'unsafe-inline'; img-src data:; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-u6OueQiz+KFjY/LaFcf45zYFOFIK38Y3pJoE4saX6ek='; style-src 'unsafe-inline'; img-src data:; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; form-action 'none'; base-uri 'none'">
 <title>教师入口 · 高考英语阅读 A–D</title>
 <link rel="icon" href="data:,">
 <style>
@@ -120,6 +120,7 @@ a[aria-disabled=true]{pointer-events:none;opacity:.5}
 <div id="liveTools" hidden><div class="row classHead"><h2>我的课堂　<span id="roomCode"></span></h2><small id="account"></small></div>
 <p>请把下方的课堂链接私发给学生。普通学生首页仅供自练，老师看不到那里的进度。</p>
 <div class="actions"><button id="newTask" class="primary" aria-expanded="false" aria-controls="taskPanel">＋ 布置作业</button><button id="copyLink">复制课堂链接</button><a class="try" id="tryLive" target="_blank" rel="noopener noreferrer">打开本班学生页 ↗</a><button id="pause">暂停接收</button><button id="logout">退出登录</button></div>
+<p><span id="dictState" role="status">本机词典可用</span>　<button id="checkDict">检查查词服务</button></p>
 <input hidden id="invite" readonly aria-label="课堂链接"></div>
 <p id="liveState" role="status"></p>
 <section id="taskPanel" hidden>
@@ -218,7 +219,11 @@ const ReaderDictionary=(()=>{
  function missing(text){
    return /\s/.test(text)?[text,'短语','未收录，试试缩短选段或分词查','暂未收录']:[text,'—','词典未收录，请结合原句核对','暂未收录'];
  }
- return {get,missing};
+ function validAI(a){
+   return Array.isArray(a)&&a.length===3&&a.every(v=>typeof v==='string'&&v.length>0&&v.length<=80&&!/[<>|]/.test(v))&&
+     /[一-龥]/.test(a[2])&&!/答案|选项|正确选|应该选|本题|推理过程|解析|选择[ABCD]/.test(a[2]);
+ }
+ return {get,missing,validAI};
 })();
 
 // The browser key grants no teacher rights. Auth tokens live only in memory.
@@ -241,9 +246,10 @@ const ReadingLive = (() => {
     return {jwt:data.access_token,ttl:Number(data.expires_in)||3600};
   }
   async function request(action,proof,params={},jwt='') {
-    const tasks=action.startsWith('tasks:');
-    if(tasks)action=action.slice(6);
-    const response=await fetch(tasks?url.replace('reading_ad_live_v1','reading_ad_tasks_v1'):url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+    const tasks=action.startsWith('tasks:'),lookup=action.startsWith('lookup:');
+    const target=tasks?'reading_ad_tasks_v1':lookup?'reading_ad_lookup_v1':'reading_ad_live_v1';
+    if(tasks||lookup)action=action.split(':')[1];
+    const response=await fetch(url.replace('reading_ad_live_v1',target),{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
       mode:'cors',cache:'no-store',redirect:'error',
       headers:{'Content-Type':'application/json',apikey:anon,Authorization:'Bearer '+(jwt||anon)},
       body:JSON.stringify({p_action:action,p_params:{proof,...params}}),signal:AbortSignal.timeout(10000)});
@@ -432,6 +438,45 @@ function put(parent, tag, text, cls) {
 // Runs in teacher-review.js scope. JWT, invitations, private solutions and reports stay in memory.
 let session=null, generation=0, timer, expiry, cursor=0, classroomOpen=false, offline=false, bad=0;
 const solutions=new Map(),loading=new Set();
+async function checkDictionary(){
+ if(!session?.secret)return;
+ const g=generation;
+ $('dictState').textContent='本机词典可用 · 正在检查 DeepSeek…';
+ let note='本机词典可用 · DeepSeek 未连接';
+ try{
+  const proof=await ReadingLive.access('join',session.secret);
+  const status=await ReadingLive.request('lookup:get',proof,{items:[]});
+  if(status.ready)note='本机词典可用 · DeepSeek 查词服务在线';
+ }catch{}
+ if(g===generation)$('dictState').textContent=note;
+}
+$('checkDict').onclick=checkDictionary;
+async function showLaterGlosses(words){
+ if(!words.length||!session?.secret||!selected?.live)return;
+ const g=generation;
+ try{
+  const proof=await ReadingLive.access('join',session.secret);
+  for(let i=0;i<words.length;i+=100){
+    let pending=words.slice(i,i+100);
+    for(let n=0;n<40&&pending.length;n++){
+      if(g!==generation||tab!=='words'||!pending[0].name.isConnected)return;
+      const data=await ReadingLive.request('lookup:get',proof,{items:pending.map(v=>v.spec)});
+      if(g!==generation)return;
+      pending=pending.filter(({name,note,spec,original})=>{
+        const ai=data.entries?.[spec];
+        if(!name.isConnected)return false;
+        if(ReaderDictionary.validAI(ai)){
+          note.textContent=original+' · DeepSeek 语境义';
+          name.children[0].textContent=ai[0];name.children[1].textContent=ai[1]+'　'+ai[2];
+          return false;
+        }
+        return data.ready&&ai===null;
+      });
+      if(pending.length)await new Promise(done=>setTimeout(done,3500));
+    }
+  }
+ }catch{}
+}
 const strategies=[
  [],['细节定位','在题干中圈出对象与限制条件，在原文对应位置逐项核对名称、数字、时间和范围。'],
  ['信息整合','找出分散在不同段落的条件，逐一核对选项是否同时满足。'],
@@ -863,7 +908,7 @@ function switchLabel(value){
 }
 function exitLive(msg=''){
  generation++;clearTimeout(timer);clearTimeout(expiry);
- session=null;cursor=0;bad=0;polling=false;taskDesk.reset();
+ $('dictState').textContent='本机词典可用';session=null;cursor=0;bad=0;polling=false;taskDesk.reset();
  arrivals.clear();$('arrivals').replaceChildren();$('activity').replaceChildren();
  $('roomCode').textContent='';$('monitor').hidden=$('manualImport').hidden=true;
  updateDoor();offline=false;solutions.clear();loading.clear();
@@ -887,7 +932,7 @@ async function poll(g,first=false){
      $('monitor').hidden=$('manualImport').hidden=false;$('intro').hidden=true;
      $('signArea').hidden=true;$('liveTools').hidden=false;
      $('account').textContent=$('email').value.trim();
-     $('email').value='';library();taskDesk.boot(g);
+     $('email').value='';library();taskDesk.boot(g);checkDictionary();
    }
    let changed=false,arrived=false;
    for(const row of data.rows){
@@ -1042,18 +1087,23 @@ function detail() {
     if(same)box.querySelectorAll('details').forEach((d,i)=>{if(saved[i])d.open=true});
   } else if (tab === 'words') {
     if (!vocabulary.length) put(box,'p','本次练习没有标记生词。').id = 'emptywords';
+    const lookups=[];
     for (const v of vocabulary) {
       const row = put(box,'article',null,'line');
       // Older receipts may only hold the marked word. Enrich the view without changing the receipt.
       const extra=/^(待复习|待查|词典未收录|未收录)/.test(v.meaning)?ReaderDictionary.get(v.selected,paper.code,v.letter):null;
       const [lemma,pos,meaning,info]=extra||[v.lemma,v.pos,v.meaning,v.info];
-      put(row,'small',v.position+' · '+v.source+(typeof info==='string'?' · '+info:''));
+      const note=put(row,'small',v.position+' · '+v.source+(typeof info==='string'?' · '+info:''));
       const name = put(row,'div');
       put(name,'strong',lemma || v.selected,'term');
       put(name,'span',pos + '　' + meaning);
       if (v.selected !== lemma) put(row,'small','原文选词　' + v.selected);
       put(row,'div',v.context,'quote english');
+      if(selected.live&&v.info!=='DeepSeek 语境义'&&typeof v.lookup==='string'&&/^v1[/][0-9]{1,3}[/][A-D][.][pqA-D0-9.]+:[0-9]+-[0-9]+$/.test(v.lookup)){
+        lookups.push({name,note,spec:v.lookup,original:v.position+' · '+v.source});
+      }
     }
+    showLaterGlosses(lookups);
   } else {
     put(box,'p','按发生顺序显示，最多保留最近 800 条操作。');
     if (s.log.length) {

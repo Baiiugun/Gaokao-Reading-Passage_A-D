@@ -259,7 +259,7 @@ body{background:var(--ground);min-height:100dvh}a{color:var(--pine)}.bar{backgro
    <select id="sort" aria-label="生词排序"><option value="source">按原文顺序</option><option value="time">按点选先后</option></select></div>
   <div id="wordBatch" hidden>
    <button id="submitWords" class="main" aria-describedby="wordStatus" disabled>提交全部生词</button>
-   <small id="wordStatus" role="status"></small>
+   <small id="wordStatus" role="status"></small><small hidden id="lookupState" role="status"></small>
   </div>
   <div class="legend"><span><i></i>文章</span><span><i></i>题干和选项</span><button id="clear" class="link">清空本篇</button></div>
   <div class="scroll" id="tableWrap">
@@ -305,9 +305,10 @@ const ReadingLive = (() => {
     return {jwt:data.access_token,ttl:Number(data.expires_in)||3600};
   }
   async function request(action,proof,params={},jwt='') {
-    const tasks=action.startsWith('tasks:');
-    if(tasks)action=action.slice(6);
-    const response=await fetch(tasks?url.replace('reading_ad_live_v1','reading_ad_tasks_v1'):url,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
+    const tasks=action.startsWith('tasks:'),lookup=action.startsWith('lookup:');
+    const target=tasks?'reading_ad_tasks_v1':lookup?'reading_ad_lookup_v1':'reading_ad_live_v1';
+    if(tasks||lookup)action=action.split(':')[1];
+    const response=await fetch(url.replace('reading_ad_live_v1',target),{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',
       mode:'cors',cache:'no-store',redirect:'error',
       headers:{'Content-Type':'application/json',apikey:anon,Authorization:'Bearer '+(jwt||anon)},
       body:JSON.stringify({p_action:action,p_params:{proof,...params}}),signal:AbortSignal.timeout(10000)});
@@ -475,7 +476,7 @@ const LiveStudent = await (async()=>{
    }
  }
  async function join(){
-   page('<section class="box"><h2>加入老师的实时课堂</h2><p>请与老师核对课堂标识 <b>'+display+'</b>。同意并填写缩写后，老师会先看到你的缩写和进入时间。开始练习后，老师还可以看到试卷、当前题目、首答与改选、标注依据、操作记录、提交的生词和交卷结果。</p><p>数据保存至老师的火山引擎 Supabase，老师可查看最近 30 天的记录。生词在提交词表或交卷后同步。原有自练记录保留在本机。</p><button class="main wide" id="joinLive">同意同步，进入课堂</button><p id="joinError" role="alert"></p><a class="alt" id="localOnly" href="'+esc(urlBase.href)+'">仅本机练习，不同步 →</a></section>');
+   page('<section class="box"><h2>加入老师的实时课堂</h2><p>请与老师核对课堂标识 <b>'+display+'</b>。同意并填写缩写后，老师会先看到你的缩写和进入时间。开始练习后，老师还可以看到试卷、当前题目、首答与改选、标注依据、操作记录、提交的生词和交卷结果。</p><p>数据保存至老师的火山引擎 Supabase，老师可查看最近 30 天的记录。生词在提交词表或交卷后同步。启用 DeepSeek 时，系统仅用所选词和对应的试卷原句、题干查义，不向模型发送你的缩写或答案。原有自练记录保留在本机。</p><button class="main wide" id="joinLive">同意同步，进入课堂</button><p id="joinError" role="alert"></p><a class="alt" id="localOnly" href="'+esc(urlBase.href)+'">仅本机练习，不同步 →</a></section>');
    if(!valid){$('joinLive').disabled=true;$('joinError').textContent='请使用老师发来的完整 HTTPS 课堂链接。';return false}
    return new Promise(resolve=>{
      $('joinLive').onclick=async()=>{
@@ -511,7 +512,11 @@ const LiveStudent = await (async()=>{
    if(!Array.isArray(specs))throw Error('作业列表无效');
    return specs.map(spec=>TaskBook.decode(spec));
  }
- return {scope,secret,display,arrive,join,queue,messageFor,inbox,
+ async function lookup(action,items){
+   if(!consent)throw Error('请先同意课堂同步');
+   return ReadingLive.request('lookup:'+action,proof,{items});
+ }
+ return {scope,secret,display,arrive,join,queue,messageFor,inbox,lookup,
    leave(){sessionStorage.removeItem(approved);consent=false},
    watch(id,fn){observer={id,fn};if(localStorage.getItem(prefix+'sent.'+id))update(id,'交卷已同步给老师')},
    needsFinal(id){return !buffer.has(id)&&!localStorage.getItem(prefix+'sent.'+id)},
@@ -786,7 +791,11 @@ const ReaderDictionary=(()=>{
  function missing(text){
    return /\s/.test(text)?[text,'短语','未收录，试试缩短选段或分词查','暂未收录']:[text,'—','词典未收录，请结合原句核对','暂未收录'];
  }
- return {get,missing};
+ function validAI(a){
+   return Array.isArray(a)&&a.length===3&&a.every(v=>typeof v==='string'&&v.length>0&&v.length<=80&&!/[<>|]/.test(v))&&
+     /[一-龥]/.test(a[2])&&!/答案|选项|正确选|应该选|本题|推理过程|解析|选择[ABCD]/.test(a[2]);
+ }
+ return {get,missing,validAI};
 })();
 
 'use strict';
@@ -1100,7 +1109,7 @@ async function submitWords(){
   await flush();
   const snapshot=batchSnapshot();
   attempt=await call('save',{id:attempt.id,token:student.token,revision:attempt.revision,snapshot});
-  acceptBatch(snapshot);publish();
+  acceptBatch(snapshot);publish();refine(snapshot.picked,true);
  }catch(e){toast('生词未确认提交，已保留标记。'+e.message)}
  finally{
   committing=postingWords=false;$('app').inert=false;
@@ -1286,12 +1295,65 @@ function mode(m){
  if(!locked())history.replaceState({attemptId:attempt.id,mode:m},'');
  setMobile(m==='exam'?'quiz':'text');render();
 }
+// Immediate dictionary for all modes. Only submitted classroom vocabulary enters the optional server queue.
+const meanings=new Map();
+let lookupRun=0;
+function lookupSpec(id){
+ const {code,letter}=originOf(id),part=paper[id[0]];
+ const at=sets.findIndex(([key])=>key===code);
+ let original=letter+id.slice(1);
+ if(part.original&&original[2]==='q')original=original.replace(/\.q\d+/,'.q'+part.original.q.number);
+ return 'v1/'+at+'/'+original;
+}
+function aiNote(text){
+ $('lookupState').textContent=text;
+ $('lookupState').hidden=!text;
+}
+async function refine(rows,submit=false){
+ if(!LiveStudent||readonly)return;
+ const run=++lookupRun;
+ const pairs=rows.filter(({id})=>!lex[id]&&!meanings.has(id)).map(({id})=>[lookupSpec(id),id]);
+ if(!pairs.length)return aiNote('');
+ let changed=false;
+ try{
+  for(let start=0;start<pairs.length;start+=100){
+   let pending=pairs.slice(start,start+100);
+   for(let attemptNo=0;pending.length&&attemptNo<=40;attemptNo++){
+     if(run!==lookupRun)return;
+     const batch=await LiveStudent.lookup(attemptNo===0&&submit?'queue':'get',pending.map(([spec])=>spec));
+     if(run!==lookupRun)return;
+     const wait=[];
+     let updated=false;
+     for(const [spec,id] of pending){
+       const def=batch.entries?.[spec];
+       if(ReaderDictionary.validAI(def)){
+         meanings.set(id,[...def,'DeepSeek 语境义']);changed=updated=true;
+       }else if(def===null&&batch.ready)wait.push([spec,id]);
+     }
+     if(updated){
+       renderTable();
+       if(!locked()&&!committing)save();
+     }
+     if(!batch.ready&&!updated)return aiNote('当前使用本机词典');
+     pending=wait;
+     if(!pending.length)break;
+     aiNote('DeepSeek 正在查语境义，可继续答题');
+     await new Promise(done=>setTimeout(done,3000));
+   }
+  }
+  if(run===lookupRun)aiNote(changed?'DeepSeek 已补充语境义 · 其余保留本机释义':'已保留本机词典释义');
+ }catch{
+  if(run===lookupRun)aiNote('当前使用本机词典');
+ }
+}
+
 function originOf(id){
  const a=parse(id),source=paper[a.letter].original;
  return {code:source?.code||DATA.code,letter:source?.letter||a.letter};
 }
 function definition(id){
  if(lex[id])return [...lex[id],'预置语境义'];
+ if(meanings.has(id))return meanings.get(id);
  const {code,letter}=originOf(id);
  return ReaderDictionary.get(parse(id).text,code,letter);
 }
@@ -1304,7 +1366,7 @@ function sorted(scope='one'){
 function rowInfo(e){
  const {id,seq}=e,{k,i,j,text,kind,letter}=parse(id);
  const [lemma,pos,meaning,info]=entry(id);
- return {id,seq,letter,source:kind==='art'?'文章':'题干和选项',position:meta[k].where,context:units[k],selected:text,lemma,pos,meaning,info};
+ return {id,seq,letter,source:kind==='art'?'文章':'题干和选项',position:meta[k].where,context:units[k],selected:text,lemma,pos,meaning,info,...(LiveStudent&&!lex[id]?{lookup:lookupSpec(id)}:{})};
 }
 function rowHtml(row,print=false){
  const {id,lemma,pos,meaning}=row,kind=parse(id).kind;
@@ -1449,7 +1511,9 @@ async function commitPaper(){
   await flush();
   const snapshot=batchSnapshot();snapshot.done=true;
   attempt=await call('submit',{id:attempt.id,token:student.token,revision:attempt.revision,snapshot});
+  const newBatch=changedWords();
   acceptBatch(snapshot);publish();state.done=true;undo=[];
+  if(newBatch)refine(snapshot.picked,true);
   await loadReview();
   mode('exam');showPaper();
  }catch(e){
@@ -1565,6 +1629,7 @@ if(LiveStudent)LiveStudent.watch(attempt.id,msg=>{
   indicator();if($('liveReceipt'))$('liveReceipt').textContent=msg;
 });
 render();initialized=true;
+if(sentWords.length)refine(sentWords);
 if(LiveStudent&&!locked())save();
 else if(LiveStudent&&submitted()&&LiveStudent.needsFinal(attempt.id))publish();
 if(readonly||submitted())showPaper();
