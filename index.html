@@ -212,6 +212,15 @@ body{background:var(--ground);min-height:100dvh}a{color:var(--pine)}.bar{backgro
  .modeIcon svg{width:25px;height:25px}
  .modeHelp{font-size:12px;margin-top:16px}
 }
+/* Keep classroom delivery distinct from standalone practice on narrow screens. */
+#storage[data-sync]:not([data-sync=""]){border-radius:8px;padding:6px 9px;font-weight:600;background:#f0f5f3;color:#335249;line-height:1.4}
+#storage[data-sync=ok]:not([data-sync=""]),#arrivalState[data-sent=yes]{color:#0d6149;background:#e3f4eb}
+#storage[data-sync=wait]:not([data-sync=""]),#storage[data-sync=local]:not([data-sync=""]),#arrivalState[data-sent=no]{color:#804719;background:#fff2db}
+#arrivalState{display:block;margin:12px 0;font-size:16px}
+#classLink{width:100%;margin:12px 0;padding:12px;border-radius:9px;border:1px solid var(--line);font:inherit}
+#classError{color:#9f471b}
+#pasteInvite{margin-top:12px;white-space:normal}
+@media(max-width:480px){#storage[data-sync]:not([data-sync=""]){max-width:49%;padding:4px 6px;font-size:11px}.bar .tools{flex:none}.bar .status{font-size:11px;padding-inline:8px}}
 </style></head>
 <body>
 <div id="home"></div>
@@ -334,11 +343,32 @@ const LiveStudent = await (async()=>{
  if(secret===null)return null;
  const valid=ReadingLive.valid(secret)&&!!crypto.subtle;
  const scope=valid?await ReadingLive.access('local',secret):'invalid';
+ const display=valid?(await ReadingLive.access('display',secret)).slice(0,6).toUpperCase():'';
  const proof=valid?await ReadingLive.access('join',secret):'';
  const prefix='reading:queue:'+scope+':',approved='reading:consent:'+scope;
  const latest=new Map(),states=new Map(), buffer=new Map(), running=new Set();
  let observer, consent=false;
  function messageFor(id){return states.get(id)||'本机已保存'}
+ async function arrive(student){
+   if(!consent)return;
+   const state=document.getElementById('arrivalState');
+   if(!state)return;
+   state.textContent='正在向老师报到…';
+   try{
+     const writeKey=await ReadingLive.hash('reading-arrival/'+scope+'/'+student.token);
+     const revision=Math.floor(Date.now()/10);
+     const packet=await ReadingLive.seal(secret,writeKey,revision,false,{kind:'arrival-v1',student:student.code});
+     if(!consent)return;
+     const ack=await ReadingLive.request('push',proof,{packet,writeKey,revision,done:false});
+     if(ack.revision!==revision)throw Error('未收到确认');
+     state.textContent='已向老师报到 · '+student.code;
+     state.dataset.sent='yes';
+   }catch(e){
+     state.textContent=(e.message.includes('暂停')?'课堂已暂停或超限':'报到未确认')+' · 点击重试';
+     state.dataset.sent='no';
+   }
+   state.onclick=()=>{if(state.dataset.sent==='no')arrive(student)};
+ }
  function update(id,msg){
    states.set(id,msg);
    if(observer?.id===id)observer.fn(msg);
@@ -364,7 +394,7 @@ const LiveStudent = await (async()=>{
      }
    }catch(e){
      const locked=e.message.includes('已锁定');
-     update(id,locked?'已有新版本，请刷新':e.message.includes('暂停')?'课堂暂停或超限 · 已存本机':'本机已存 · 等待重试');
+     update(id,locked?'已有新版本，请刷新':e.message.includes('暂停')?'课堂暂停或超限 · 已存本机':e.message.includes('邀请')?'邀请已失效，请重新加入':'本机已存 · 等待重试');
      if(!locked)setTimeout(()=>send(id),retry);
    }finally{running.delete(id)}
  }
@@ -378,7 +408,7 @@ const LiveStudent = await (async()=>{
    }
  }
  async function join(){
-   page('<section class="box"><h2>加入老师的实时课堂</h2><p>请确认链接来自你的老师。加入后，老师可以看到本次课堂的姓名缩写、试卷、当前题目、首答与改选、标注依据、操作记录、提交的生词和交卷结果。</p><p>数据保存至老师的火山引擎 Supabase，老师可查看最近 30 天的记录。生词在提交词表或交卷后同步。原有自练记录保留在本机。</p><button class="main wide" id="joinLive">同意同步，进入课堂</button><p id="joinError" role="alert"></p><a class="alt" id="localOnly" href="'+esc(urlBase.href)+'">仅本机练习，不同步 →</a></section>');
+   page('<section class="box"><h2>加入老师的实时课堂</h2><p>请与老师核对课堂标识 <b>'+display+'</b>。同意并填写缩写后，老师会先看到你的缩写和进入时间。开始练习后，老师还可以看到试卷、当前题目、首答与改选、标注依据、操作记录、提交的生词和交卷结果。</p><p>数据保存至老师的火山引擎 Supabase，老师可查看最近 30 天的记录。生词在提交词表或交卷后同步。原有自练记录保留在本机。</p><button class="main wide" id="joinLive">同意同步，进入课堂</button><p id="joinError" role="alert"></p><a class="alt" id="localOnly" href="'+esc(urlBase.href)+'">仅本机练习，不同步 →</a></section>');
    if(!valid){$('joinLive').disabled=true;$('joinError').textContent='请使用老师发来的完整 HTTPS 课堂链接。';return false}
    return new Promise(resolve=>{
      $('joinLive').onclick=async()=>{
@@ -407,7 +437,7 @@ const LiveStudent = await (async()=>{
    try{localStorage.setItem(prefix+a.id,JSON.stringify(task))}catch{}
    send(a.id);
  }
- return {scope,secret,join,queue,messageFor,
+ return {scope,secret,display,arrive,join,queue,messageFor,
    leave(){sessionStorage.removeItem(approved);consent=false},
    watch(id,fn){observer={id,fn};if(localStorage.getItem(prefix+'sent.'+id))update(id,'交卷已同步给老师')},
    needsFinal(id){return !buffer.has(id)&&!localStorage.getItem(prefix+'sent.'+id)},
@@ -670,7 +700,7 @@ const aliasRE=/^[A-Z0-9_-]{1,24}$/;
 const call=(action,p)=>Room.call(action,p);
 const initials=x=>x.trim().toUpperCase();
 const badge='<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2v15"/></svg>';
-const intro=()=>'<header class="bar"><div><div class="name"><span class="logo">'+badge+'</span><b>高考英语阅读 <em>A–D</em></b></div><div class="tools"><span class="status">'+(LiveStudent?'实时课堂':Room.remote?'云端课堂':preview?'本机试教':'仅本机')+'</span>'+(preview?'<a class="alt" href="'+(teacher?'#student':'#teacher')+'">'+(teacher?'学生入口':'教师工作台')+' ↗</a>':'')+'</div></div></header>';
+const intro=()=>'<header class="bar"><div><div class="name"><span class="logo">'+badge+'</span><b>高考英语阅读 <em>A–D</em></b></div><div class="tools"><span class="status">'+(LiveStudent?'课堂 '+LiveStudent.display:Room.remote?'云端课堂':preview?'本机试教':'本机自练')+'</span>'+(preview?'<a class="alt" href="'+(teacher?'#student':'#teacher')+'">'+(teacher?'学生入口':'教师工作台')+' ↗</a>':'')+'</div></div></header>';
 const iconArt=`<svg viewBox="0 0 400 290" fill="none" aria-hidden="true" class="art">
  <path fill="#f2dba6" stroke="none" d="M39 219q-17-75 35-120t147-50Q316 0 359 118t-23 115q-54 30-132 20T39 219"/>
  <g transform="rotate(-10 205 156)" stroke="#164d44" stroke-width="2.5" stroke-linejoin="round">
@@ -969,7 +999,11 @@ function publish(){
 }
 function indicator(){
  displayWords();
- $('storage').textContent=readonly?'教师只读 · '+student.code:failed?'保存失败 · 重试':dirty||pending?'正在保存…':LiveStudent?LiveStudent.messageFor(attempt.id):submitted()?(Room.remote?'已交卷':'已交卷 · 本机'):changedWords()?'生词待提交':(Room.remote?'已同步':'本机已保存');
+ const ordinary=typeof ReadingLive!=='undefined'&&!LiveStudent&&route==='student'&&!Room.remote;
+ const notice=LiveStudent?LiveStudent.messageFor(attempt.id):'';
+ $('storage').dataset.sync=LiveStudent?(notice.includes('已同步')?'ok':notice.includes('同步中')?'sending':'wait'):ordinary?'local':'';
+ $('storage').title=ordinary?'本机自练，老师看不到进度。请使用老师发来的课堂链接。':LiveStudent?'课堂 '+LiveStudent.display+' · '+notice+'。点击重试。':'点击重试保存';
+ $('storage').textContent=readonly?'教师只读 · '+student.code:failed?'保存失败 · 重试':dirty||pending?'正在保存…':LiveStudent?LiveStudent.display+' · '+notice:ordinary?(submitted()?'已交卷 · 仅本机':changedWords()?'本机自练 · 生词待提交':'本机自练 · 未同步'):submitted()?(Room.remote?'已交卷':'已交卷 · 本机'):changedWords()?'生词待提交':(Room.remote?'已同步':'本机已保存');
 }
 async function flush(){
  if(pending)return pending;
@@ -993,7 +1027,7 @@ $('storage').onclick=()=>{if(failed)save();else LiveStudent?.retry(attempt.id)};
 $('leave').onclick=e=>guard(e.currentTarget,async()=>{await flush();onLeave()});
 window.addEventListener('beforeunload',e=>{if(dirty||pending||committing||(draftFailed&&changedWords())){e.preventDefault();e.returnValue=''}});
 $('progress').querySelector('progress').max=bank.length;
-$('examName').textContent=student.code+' · '+name;
+$('examName').textContent=(LiveStudent?'课堂 '+LiveStudent.display+' · ':'')+student.code+' · '+name;
 $('process').hidden=!readonly;
 $('process').onclick=()=>openDialog('作答过程 · '+esc(student.code),'<p>保留最近 800 步，先后顺序如下。</p><ol class="history">'+state.log.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>');
 $('screen').hidden=false;$('home').hidden=true;
@@ -1446,7 +1480,23 @@ function chooseMode({code,name},count){
   dialog.showModal();
  });
 }
+function joinByLink(){
+  popup('加入老师的课堂','<p>粘贴老师发来的完整课堂链接。核对课堂标识后，再决定是否同步。以前的自练记录留在本机。</p><input type="password" id="classLink" autocomplete="off" placeholder="粘贴老师发来的课堂链接" aria-label="课堂链接"><p id="classError" role="alert"></p><button class="main wide" id="goClass">核对课堂</button>');
+  $('classLink').focus();
+  $('goClass').onclick=()=>{
+    try{
+      const invite=new URL($('classLink').value.trim());
+      const key=new URLSearchParams(invite.hash.slice(1)).get('live');
+      if(invite.protocol!=='https:'||invite.origin!==urlBase.origin||
+         ![urlBase.pathname,urlBase.pathname+'index.html'].includes(invite.pathname)||
+         !ReadingLive.valid(key))throw Error();
+      $('classLink').value='';$('pop').close();go(urlBase.href+'#live='+key);
+    }catch{$('classError').textContent='请复制本阅读网站包含 #live= 的完整课堂链接。'}
+  };
+}
 async function studentPage(){
+ const ordinary=typeof ReadingLive!=='undefined'&&!LiveStudent&&!Room.remote&&route==='student';
+ const joinButton=ordinary?'<button class="outline wide" id="pasteInvite" type="button">已有课堂链接？加入老师课堂</button>':'';
  const requested=initials(query.get('student')||''), taskId=query.get('assign');
  if(requested&&!aliasRE.test(requested))throw Error('学生链接格式不正确，请向老师重新获取。');
  const join=query.get('join')||'';
@@ -1467,15 +1517,17 @@ async function studentPage(){
     <p>读懂文章，找到每个选择的依据。</p>${iconArt}
     <div class="footline"><b>A</b><b>B</b><b>C</b><b>D</b><span>查词 · 圈关键词 · 勾证据</span></div></div>
     <form id="signin" class="form"><div class="kicker">学生入口</div>
-    <h2>${recover?'继续我的练习':'进入阅读课堂'}</h2>
+    <h2>${recover?'继续我的练习':ordinary?'本机自练':'进入阅读课堂'}</h2>
     <p>${recover?'换设备时，请向老师单独索取个人学习码。':'首次进入请填写姓名拼音缩写，例如李小明填写 LXM。'}</p>
     <label for="code">姓名拼音缩写</label>
     <input required id="code" autocapitalize="characters" autocomplete="off" maxlength="24" pattern="[A-Za-z0-9_\\-]{1,24}" value="${esc(old)}" placeholder="例如 LXM" ${requested?'readonly':''}>
     ${recover?'<label for="learn">个人学习码</label><input required id="learn" type="password" autocomplete="off" placeholder="粘贴老师发来的学习码">':''}
     <div class="problem" role="alert">${esc(problem)}</div>
-    <button class="main wide">${recover?'继续练习':'进入课堂'}　→</button>
-    <button type="button" id="recover" class="flat" ${LiveStudent&&!requested?'hidden':''}>${requested?'使用其他缩写':recover?'首次登记':'已有学习码？换设备继续'}</button>
-    <p class="fine">${LiveStudent?'请使用缩写。仅本次课堂的作答同步给老师。':Room.remote?'仅向你的老师同步课堂作答。':'本机试用 · 使用模拟缩写，记录只在这个浏览器内保存。'}</p></form></div>`);
+    <button class="main wide">${recover?'继续练习':ordinary?'进入本机自练':'进入课堂'}　→</button>
+    ${joinButton}
+    <button type="button" id="recover" class="flat" ${(LiveStudent||ordinary)&&!requested?'hidden':''}>${requested?'使用其他缩写':recover?'首次登记':'已有学习码？换设备继续'}</button>
+    <p class="fine">${LiveStudent?'请使用缩写。仅本次课堂的作答同步给老师。':Room.remote?'仅向你的老师同步课堂作答。':'仅保存在此浏览器，老师看不到自练进度。跟班上课请打开老师发的课堂链接。'}</p></form></div>`);
+  if(ordinary)$('pasteInvite').onclick=joinByLink;
   $('recover').onclick=()=>requested?go(link()):deskForm(!recover);
   $('signin').onsubmit=async e=>{
     e.preventDefault();const form=e.currentTarget,btn=form.querySelector('.main');if(btn.disabled)return;
@@ -1522,14 +1574,18 @@ async function studentPage(){
   };
   const personal=attempts.filter(a=>!a.assignmentId).reverse();
   page(`<div class="welcome"><div><div class="kicker">我的课堂　/　${esc(student.code)}</div><h1>阅读练习</h1>
-   <p>${LiveStudent?'课堂模式 · 作答同步给老师，请在本机续做':Room.remote?'作业和进度已同步':'本机试用，进度仅保存在当前浏览器'} · ${assignments.filter(a=>attemptsByTask.get(a.id)?.status!=='submitted').length} 份作业待完成</p></div>
+   <p>${LiveStudent?'实时课堂 · 作答自动同步给老师，请在本机续做':Room.remote?'作业和进度已同步':ordinary?'仅本机保存 · 老师看不到自练进度':'本机试用，进度仅保存在当前浏览器'}${!LiveStudent&&!ordinary?' · '+assignments.filter(a=>attemptsByTask.get(a.id)?.status!=='submitted').length+' 份作业待完成':''}</p></div>
    <div class="tools"><button class="outline" id="copyMe">复制专属链接</button><button class="flat" id="refresh">刷新</button><button class="flat" id="change">退出</button></div></div>
-   <div class="columns"><div class="box"><h2>老师布置的作业<span class="pill">${assignments.length}</span></h2>
-   ${assignments.slice().reverse().map(taskRow).join('')||(LiveStudent?'<div class="quiet">按老师指定的卷名选题。打开练习后，作答进度将自动同步。</div>':'<div class="quiet">还没有作业，可以先自主练习。</div>')}</div>
-   <div class="box"><h2>自主练习</h2>${picker()}<button id="start" class="main wide" aria-haspopup="dialog">选择练习模式　→</button></div></div>
+   <div class="columns"><div class="box">
+   ${LiveStudent?'<h2>我的课堂 <span class="pill">'+LiveStudent.display+'</span></h2><button id="arrivalState" class="flat" role="status">正在向老师报到…</button><p>按老师指定的卷名选题。选好模式后，老师能看到每道题的进度。生词在提交词表或交卷后同步。</p>':
+      ordinary?'<h2>跟老师一起练习</h2><p>上课请打开老师发来的课堂链接，或在这里粘贴。自练记录保留在本机。</p>'+joinButton:
+      '<h2>老师布置的作业<span class="pill">'+assignments.length+'</span></h2>'+(assignments.slice().reverse().map(taskRow).join('')||'<div class="quiet">还没有作业，可以先自主练习。</div>')}</div>
+   <div class="box"><h2>${LiveStudent?'课堂选题':'自主练习'}</h2>${picker()}<button id="start" class="main wide" aria-haspopup="dialog">选择练习模式　→</button></div></div>
    ${modePicker()}
    ${personal.length?'<div class="box"><h2>练习记录</h2>'+personal.map(a=>'<div class="line"><div><b>'+esc(byId.has(a.itemIds[0])?resolve(a.itemIds).name:'旧版练习')+'</b><small>'+esc(summary(a))+'</small></div><button class="outline" data-practice="'+esc(a.id)+'">'+(a.status==='submitted'?'复盘':'继续')+'</button></div>').join('')+'</div>':''}`);
   wirePicker();
+  if(ordinary)$('pasteInvite').onclick=joinByLink;
+  if(LiveStudent)LiveStudent.arrive(student);
   $('change').onclick=()=>{remember(null);LiveStudent?.leave();go(link())};
   $('refresh').onclick=()=>location.reload();
   $('copyMe').onclick=()=>copy(link(student.code),'专属链接');

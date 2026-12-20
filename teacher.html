@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-a6gp0ieZ6dN0ZuFqyYUCi9v17NaQzx+3qL8l1YVOjCM='; style-src 'unsafe-inline'; img-src data:; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-VYMxpeV5tVRRw1s2NfbFtEEuuPEaRd/J5FTHlMhDhL0='; style-src 'unsafe-inline'; img-src data:; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; form-action 'none'; base-uri 'none'">
 <title>教师入口 · 高考英语阅读 A–D</title>
 <link rel="icon" href="data:,">
 <style>
@@ -61,12 +61,33 @@ body.drag main{outline:3px dashed var(--green);outline-offset:5px}button:disable
 #map:empty{display:none}#map button{padding:7px 3px;background:#f7f9f8;color:#47635c;font-size:14px}
 #map .correct{background:#e7f6ec;color:#0a5b42;border-color:#bedbcf}#map .error{background:#fff3ed;color:#a43b1c;border-color:#f1cdbd}
 #map .here{box-shadow:inset 0 0 0 2px #d09d46}#show article{scroll-margin-top:16px}
+#roomCode{display:inline-block;font:600 15px ui-monospace,monospace;letter-spacing:.08em;background:var(--pale);padding:6px 10px;color:var(--green);border-radius:8px}
+.try{border:1px solid #bad6ca;border-radius:9px;padding:10px 14px}
+a[aria-disabled=true]{pointer-events:none;opacity:.5}
+#monitor{border-top:1px solid var(--rule);margin-top:16px;padding-top:16px}
+#updateFeed{padding:6px 13px;font-size:14px}
+#waiting{padding:20px 22px;border-radius:12px;background:#f3f8f4;margin:12px 0}
+#waiting p,#monitor .help p{margin:4px 0 0}
+#arrivals:not(:empty){display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:12px 0}
+.arrival{padding:3px 10px;border-radius:7px;background:var(--pale);font-size:13px}
+#activity{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px;max-height:342px;overflow:auto;margin:12px 0}
+#activity:empty{display:none}#activity button{text-align:left;display:grid;gap:4px;padding:13px 15px;min-width:0;font-weight:400}
+#activity button[aria-pressed=true]{border-color:#30836c;background:#f0f8f4}
+#activity progress{accent-color:var(--green);height:8px;width:100%}
+#activity .state{font-size:14px;font-weight:600;color:var(--green)}
+#activity .recent{font-size:14px;line-height:1.5}
+#activity .recent,#activity small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#activity .row{flex-wrap:wrap;gap:4px}#activity strong{font-size:17px}
+#activity button>*{min-width:0}
+#activity button{grid-template-columns:minmax(0,1fr)}
+.classHead{flex-wrap:wrap;gap:6px}.classroom .help{margin-bottom:0}
+@media(max-width:580px){.try{padding:8px 10px}.classroom .actions button{padding:8px 10px;font-size:14px}#waiting{padding:15px}.bar a{font-size:13px}}
 </style>
 </head>
 <body>
 <header><div class="wrap bar">
 <div class="brand"><svg class="logo" width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 6Q6 3 2 5v15q4-2 10 1 6-3 10-1V5q-4-2-10 1v15"/></svg>高考英语阅读 A–D <span>教师入口</span></div>
-<a href="./index.html" target="_blank" rel="noopener">学生入口 ↗</a>
+<a id="studentDoor" href="./index.html" target="_blank" rel="noopener noreferrer">本机自练 ↗</a>
 </div></header>
 <main class="wrap">
 <div class="heading">
@@ -76,16 +97,25 @@ body.drag main{outline:3px dashed var(--green);outline-offset:5px}button:disable
 </div>
 <section class="card classroom">
 <div id="signArea"><h2>教师登录</h2>
-<p>使用语法填空的教师邮箱和密码。登录后复制课堂链接，学生同意同步并开始练习后，进度会在这里更新。</p>
+<p>使用语法填空的教师邮箱和密码。登录后复制课堂链接，学生同意同步并填好缩写后，即可查看到班情况和答题进度。</p>
 <form id="sign"><input id="email" type="email" placeholder="教师邮箱" autocomplete="username" aria-label="教师邮箱" required>
 <input id="pass" type="password" placeholder="密码" autocomplete="current-password" aria-label="密码" required>
 <button class="primary" id="signin">登录实时课堂 →</button></form></div>
-<div id="liveTools" hidden><h2 id="account"></h2>
-<p>仅本班使用此链接。每 2 秒检查更新，最近 30 天内的答卷可在本页查看。暂停接收后，已加入的学生仍可在本机作答。</p>
-<div class="actions"><button id="copyLink" class="primary">复制课堂链接</button><button id="pause">暂停接收</button><button id="logout">退出登录</button></div>
+<div id="liveTools" hidden><div class="row classHead"><h2>我的课堂　<span id="roomCode"></span></h2><small id="account"></small></div>
+<p>请把下方的课堂链接私发给学生。普通学生首页仅供自练，老师看不到那里的进度。</p>
+<div class="actions"><button id="copyLink" class="primary">复制课堂链接</button><a class="try" id="tryLive" target="_blank" rel="noopener noreferrer">打开本班学生页 ↗</a><button id="pause">暂停接收</button><button id="logout">退出登录</button></div>
 <input hidden id="invite" readonly aria-label="课堂链接"></div>
 <p id="liveState" role="status"></p>
-<div class="extras"><button id="keys">导入离线解析</button><input type="file" id="pack" accept=".json,application/json" hidden>
+<div id="monitor" hidden>
+<div class="row"><h2>实时作答</h2><button id="updateFeed">立即刷新</button></div>
+<div id="arrivals"></div>
+<div id="waiting"><h3>等待学生加入</h3><p>学生打开课堂链接，点「同意同步，进入课堂」并填写缩写。这里会先显示缩写，选好试卷和模式后显示每道题的进度，无需交卷。</p></div>
+<div id="activity"></div>
+<details class="help"><summary>学生已经在做题，为什么没显示？</summary>
+<p>核对两边的课堂标识。学生页显示「本机自练」时，请打开本班链接或在学生首页粘贴课堂链接。只有学生同意后才会同步。</p>
+<p>学生作答时，页面底部应显示「已同步给老师」。如有异常，点底部状态重试。老师页每 2 秒自动检查，可随时点「立即刷新」。列表显示最近更新，不代表学生仍在线。</p></details>
+</div>
+<div class="extras"><button id="manualImport" hidden>导入本机答卷</button><button id="keys">导入离线解析</button><input type="file" id="pack" accept=".json,application/json" hidden>
 <small id="keyState">有教师解析文件时，无需登录即可配合答卷使用。</small>
 <select id="library" hidden aria-label="选择备课试卷"></select><button id="prepare" hidden>查看全卷解析</button></div>
 </section>
@@ -358,21 +388,83 @@ $('pack').onchange=async e=>{
    offline=true;library();detail();
  }catch(err){$('keyState').textContent=err instanceof SyntaxError?'解析文件格式错误。':err.message}
 };
+const arrivals=new Map();
+let polling=false;
+function studentURL(){
+ if(!session?.secret||location.protocol!=='https:')return '';
+ const link=new URL('./',location.href);link.hash='live='+session.secret;
+ return link.href;
+}
+function updateDoor(){
+ const url=studentURL();
+ const door=$('studentDoor');
+ door.textContent=session?'本班学生入口 ↗':'本机自练 ↗';
+ for(const a of [door,$('tryLive')]){
+   const href=session?(classroomOpen?url:''):'./index.html';
+   if(href)a.setAttribute('href',href);else a.removeAttribute('href');
+   a.setAttribute('aria-disabled',String(!href));
+ }
+ if(!classroomOpen){$('invite').hidden=true;$('invite').value=''}
+}
+function drawMonitor(force=false){
+ if(!session?.secret)return;
+ const now=Date.now(),cloud=reports.filter(r=>r.live);
+ const recent=[...arrivals.values()].filter(a=>now-a.at<15*60*1000).sort((a,b)=>b.at-a.at);
+ const people=$('arrivals');
+ if(force||people.childElementCount!==(recent.length?recent.length+1:0)){
+   people.replaceChildren();
+   if(recent.length)put(people,'small','近 15 分钟进入课堂');
+   for(const a of recent)put(people,'span',a.student+'　'+new Date(a.at).toLocaleTimeString('zh-CN',{hour12:false}),'arrival');
+ }
+ $('waiting').hidden=cloud.length>0;
+ $('waiting').querySelector('h3').textContent=!classroomOpen?'课堂已暂停':recent.length?'已进入课堂，等待学生选题':'等待学生加入';
+ $('waiting').querySelector('p').textContent=!classroomOpen?'点击上方「恢复接收」后再发课堂链接。':recent.length?'学生选定试卷和模式后，这里会显示作答进度，无需交卷。':'学生打开课堂链接，点「同意同步，进入课堂」并填写缩写。这里会先显示缩写，选好试卷和模式后显示每道题的进度，无需交卷。';
+ if(!force)return;
+ const board=$('activity'),scroll=board.scrollTop;
+ board.replaceChildren();
+ for(const r of cloud){
+   const card=put(board,'button');
+   card.setAttribute('aria-pressed',String(r===selected));
+   const header=put(card,'div',null,'row');
+   put(header,'strong',r.student);
+   put(header,'span',label(r),'state');
+   put(card,'small',r.paper.title);
+   const meter=put(card,'progress');meter.max=r.paper.questions.length;meter.value=r.done;
+   meter.setAttribute('aria-label',r.student+' 已答题数');
+   const n=r.s.active,choice=r.s.answers[n],first=r.s.first[n];
+   const action=r.s.done?'交卷完成':r.s.mode==='lookup'?r.vocabulary.length+' 条生词已提交':
+     choice?(first&&first!==choice?first+' → ':'')+choice:'当前题未选';
+   put(card,'div','已答 '+r.done+'/'+meter.max+'　·　'+action,'recent');
+   const tail=put(card,'div',null,'row');
+   put(tail,'time',r.time);
+   put(tail,'small','查看作答与解析 →');
+   card.onclick=()=>{
+     selected=r;tab='answers';$('search').value='';reveal();
+     $('detail').scrollIntoView({block:'start'});
+   };
+ }
+ board.scrollTop=scroll;
+}
 function reveal(){
  $('intro').hidden=true;$('room').hidden=$('tools').hidden=false;list();
 }
 function switchLabel(value){
  classroomOpen=value;$('pause').textContent=value?'暂停接收':'恢复接收';
- $('copyLink').disabled=!value;
+ $('copyLink').disabled=!value||!studentURL();updateDoor();
 }
 function exitLive(msg=''){
  generation++;clearTimeout(timer);clearTimeout(expiry);
- session=null;cursor=0;bad=0;offline=false;solutions.clear();loading.clear();
+ session=null;cursor=0;bad=0;polling=false;
+ arrivals.clear();$('arrivals').replaceChildren();$('activity').replaceChildren();
+ $('roomCode').textContent='';$('monitor').hidden=$('manualImport').hidden=true;
+ updateDoor();offline=false;solutions.clear();loading.clear();
  $('invite').value='';$('invite').hidden=true;$('account').textContent='';
  $('pass').value='';$('email').value='';$('signArea').hidden=false;$('liveTools').hidden=true;
  clearPage();library();liveStatus(msg);
 }
 async function poll(g,first=false){
+ if(g!==generation||!session||polling)return;
+ clearTimeout(timer);polling=true;$('updateFeed').disabled=true;
  let delay=2000;
  try{
    const data=await rpc('feed',{since:cursor});
@@ -380,26 +472,37 @@ async function poll(g,first=false){
    requireValue(ReadingLive.valid(data.secret)&&Array.isArray(data.rows),'课堂数据格式有误。');
    session.secret=data.secret;switchLabel(data.open);
    if(first){
+     const tag=await ReadingLive.access('display',data.secret);
+     if(g!==generation)return;
+     $('roomCode').textContent=tag.slice(0,6).toUpperCase();
+     $('monitor').hidden=$('manualImport').hidden=false;$('intro').hidden=true;
      $('signArea').hidden=true;$('liveTools').hidden=false;
-     $('account').textContent='我的课堂 · '+$('email').value.trim();
+     $('account').textContent=$('email').value.trim();
      $('email').value='';library();
    }
-   let changed=false;
+   let changed=false,arrived=false;
    for(const row of data.rows){
      try{
        const payload=await ReadingLive.read(data.secret,row);
        if(g!==generation)return;
+       if(payload.kind==='arrival-v1'){
+         requireValue(!row.done&&string(payload.student,24)&&/^[A-Z0-9_-]+$/i.test(payload.student)&&Number.isFinite(Date.parse(row.changed_at)));
+         arrivals.set(row.id,{at:Date.parse(row.changed_at),student:payload.student});
+         arrived=true;
+       }else{
        const entry=parseReport(payload,row);
        const prior=reports.find(r=>r.live===row.id);
        if(prior)reports.splice(reports.indexOf(prior),1);
        if(prior&&selected===prior)selected=entry;
        reports.unshift(entry);changed=true;
+       }
      }catch{if(g!==generation)return;bad++}
      cursor=Math.max(cursor,row.event_id);
    }
    if(changed||first&&reports.length)reveal();
+   drawMonitor(first||changed||arrived);
    const cloud=reports.filter(r=>r.live);
-   liveStatus((data.open?'接收中':'已暂停')+'　'+cloud.filter(r=>!r.s.done).length+' 份未交 · '+cloud.filter(r=>r.s.done).length+
+   liveStatus((data.open?'每 2 秒接收一次':'已暂停')+'　'+cloud.filter(r=>!r.s.done).length+' 份未交 · '+cloud.filter(r=>r.s.done).length+
      ' 份已交 · 上次检查 '+new Date().toLocaleTimeString('zh-CN')+(bad?' · 有 '+bad+' 条无效更新已跳过':''));
    if(data.rows.length===10)delay=60;
  }catch(e){
@@ -407,7 +510,10 @@ async function poll(g,first=false){
    if(first||/教师权限|失效/.test(e.message))return exitLive(problem(e));
    delay=5000;liveStatus(problem(e)+' 5 秒后重试，当前显示上次记录。');
  }
- if(g===generation)timer=setTimeout(()=>poll(g),delay);
+ if(g===generation){
+   polling=false;$('updateFeed').disabled=false;
+   timer=setTimeout(()=>poll(g),delay);
+ }
 }
 $('sign').onsubmit=async e=>{
  e.preventDefault();
@@ -426,18 +532,20 @@ $('sign').onsubmit=async e=>{
  finally{$('signin').disabled=false}
 };
 $('copyLink').onclick=async()=>{
- const link=new URL('./',location.href);
- link.hash='live='+session.secret;
- if(link.protocol!=='https:')return liveStatus('请从 GitHub Pages 的 HTTPS 教师入口复制课堂链接。');
- try{await navigator.clipboard.writeText(link.href);$('copyLink').textContent='已复制课堂链接';setTimeout(()=>$('copyLink').textContent='复制课堂链接',2200)}
- catch{$('invite').value=link.href;$('invite').hidden=false;$('invite').select()}
+ const href=studentURL();
+ if(!href||!classroomOpen)return liveStatus('请从 GitHub Pages 的 HTTPS 教师入口复制课堂链接。');
+ try{await navigator.clipboard.writeText(href);$('copyLink').textContent='已复制课堂链接';setTimeout(()=>$('copyLink').textContent='复制课堂链接',2200)}
+ catch{$('invite').value=href;$('invite').hidden=false;$('invite').select()}
 };
 $('pause').onclick=async()=>{
  const g=generation;$('pause').disabled=true;
- try{const result=await rpc('switch',{open:!classroomOpen});if(g===generation)switchLabel(result.open)}
+ try{const result=await rpc('switch',{open:!classroomOpen});if(g===generation){switchLabel(result.open);drawMonitor();poll(g)}}
  catch(e){if(g===generation)liveStatus(problem(e))}
  finally{$('pause').disabled=false}
 };
+$('updateFeed').onclick=()=>poll(generation);
+$('manualImport').onclick=()=>$('files').click();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session?.secret)poll(generation)});
 $('logout').onclick=()=>exitLive('已退出，已清除本页的课堂数据与解析。');
 addEventListener('pagehide',()=>exitLive());
 
@@ -466,7 +574,7 @@ function list() {
       if (matchMedia('(max-width:800px)').matches) $('detail').scrollIntoView({block:'start'});
     };
   }
-  $('list').scrollTop=scroll;detail();
+  $('list').scrollTop=scroll;detail();if(session?.secret)drawMonitor(true);
 }
 let lastRow;
 function detail() {
@@ -592,7 +700,7 @@ function clearPage() {
   $('notice').textContent = $('search').value = $('files').value = '';
   for (const id of ['list','show','map','title','paper','counts','status']) $(id).replaceChildren();
   $('room').hidden = $('tools').hidden = true;
-  $('intro').hidden = false;
+  $('intro').hidden = !!session;
 }
 $('clear').onclick = () => {
   if (confirm('清空本机导入的答卷？原文件和云端记录会保留。')){
