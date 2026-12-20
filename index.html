@@ -312,14 +312,19 @@ const ReadingLive = (() => {
       mode:'cors',cache:'no-store',redirect:'error',
       headers:{'Content-Type':'application/json',apikey:anon,Authorization:'Bearer '+(jwt||anon)},
       body:JSON.stringify({p_action:action,p_params:{proof,...params}}),signal:AbortSignal.timeout(10000)});
-    const data=await response.json();
+    const data=await response.json().catch(()=>({}));
     if(!response.ok) {
+      if(action==='status'&&!tasks&&!lookup&&data.message==='未知操作。'){
+        const error=Error('课堂服务待更新。');
+        error.code='READING_UPGRADE_REQUIRED';
+        throw error;
+      }
       if(tasks&&(data.code==='PGRST202'||response.status===404))throw Error('未启用自动派发');
       if(data.code==='PGRST202'||response.status===404)throw Error('课堂尚未启用，请核对安装 SQL。');
-      if(data.code==='42501')throw Error(jwt?'已登录，但该账户未通过原教师权限检查。':'课堂邀请已失效。');
+      if(data.code==='42501')throw Error(jwt?'已登录，但该账户未通过原教师权限检查。':lookup?'查词链接已失效。':'课堂邀请已失效。');
       if(response.status===401)throw Error('登录已失效，请重新登录。');
       if(data.code==='40001')throw Error('记录已锁定或已有更新。');
-      if(data.code==='P0001')throw Error('课堂已暂停、容量已满或记录格式有误。');
+      if(data.code==='P0001')throw Error(lookup?'查词服务暂不可用。':'课堂已暂停、容量已满或记录格式有误。');
       throw Error('连接失败，请核对网络与课堂配置。');
     }
     return data;
@@ -405,15 +410,36 @@ function buildTaskModel(sets){
 }
 
 const TaskBook=buildTaskModel(book.sets);
-// Only a teacher invitation can start this flow. Keep practice data in a separate namespace.
+// Only a confirmed teacher invitation can start class tracking.
+let invalidInvite='';
 const LiveStudent = await (async()=>{
- const secret=new URLSearchParams(location.hash.slice(1)).get('live');
+ const supplied=new URLSearchParams(location.hash.slice(1));
+ const secret=supplied.get('live'),invitation=supplied.get('joinKey');
  if(secret===null)return null;
- const valid=ReadingLive.valid(secret)&&!!crypto.subtle;
- const scope=valid?await ReadingLive.access('local',secret):'invalid';
- const display=valid?(await ReadingLive.access('display',secret)).slice(0,6).toUpperCase():'';
- const proof=valid?await ReadingLive.access('join',secret):'';
- const prefix='reading:queue:'+scope+':',approved='reading:consent:'+scope;
+ function decline(message){
+   const self=new URL(location.href);
+   for(const key of ['live','joinKey','student','work','tasks','assign','practice','join'])supplied.delete(key);
+   self.hash=supplied.toString();
+   history.replaceState(null,'',self);
+   invalidInvite=message;
+   return null;
+ }
+ if(!ReadingLive.valid(secret)||!ReadingLive.valid(invitation)||!crypto.subtle){
+   return decline('这条课堂链接已失效。你可以先自主练习。');
+ }
+ const proof=await ReadingLive.access('join',invitation);
+ try{
+   const confirmation=await ReadingLive.request('enter',proof);
+   if(confirmation.created!==true||confirmation.open!==true){
+     return decline('这条课堂链接暂不可用。你可以先自主练习。');
+   }
+ }catch(error){
+   const reason=error.message.includes('暂停')?'老师已暂停课堂。':'课堂链接已失效或暂时无法连接。';
+   return decline(reason+'你可以先自主练习。');
+ }
+ const scope=await ReadingLive.access('local',secret);
+ const display=(await ReadingLive.access('display',invitation)).slice(0,6).toUpperCase();
+ const prefix='reading:queue:'+scope+':',approved='reading:consent:'+proof;
  const latest=new Map(),states=new Map(), buffer=new Map(), running=new Set();
  let observer, consent=false;
  function messageFor(id){return states.get(id)||'本机已保存'}
@@ -477,12 +503,12 @@ const LiveStudent = await (async()=>{
  }
  async function join(){
    page('<section class="box"><h2>加入老师的实时课堂</h2><p>请与老师核对课堂标识 <b>'+display+'</b>。同意并填写缩写后，老师会先看到你的缩写和进入时间。开始练习后，老师还可以看到试卷、当前题目、首答与改选、标注依据、操作记录、提交的生词和交卷结果。</p><p>数据保存至老师的火山引擎 Supabase，老师可查看最近 30 天的记录。生词在提交词表或交卷后同步。启用 DeepSeek 时，系统仅用所选词和对应的试卷原句、题干查义，不向模型发送你的缩写或答案。原有自练记录保留在本机。</p><button class="main wide" id="joinLive">同意同步，进入课堂</button><p id="joinError" role="alert"></p><a class="alt" id="localOnly" href="'+esc(urlBase.href)+'">仅本机练习，不同步 →</a></section>');
-   if(!valid){$('joinLive').disabled=true;$('joinError').textContent='请使用老师发来的完整 HTTPS 课堂链接。';return false}
    return new Promise(resolve=>{
      $('joinLive').onclick=async()=>{
        $('joinLive').disabled=true;
        try{
-         if(!(await ReadingLive.request('enter',proof)).open)throw Error('课堂暂未开放。');
+         const current=await ReadingLive.request('enter',proof);
+         if(current.created!==true||current.open!==true)throw Error('课堂暂未开放。');
          sessionStorage.setItem(approved,'yes');consent=true;restore();resolve(true);
        }catch(e){$('joinError').textContent=e.message+' 可稍后重试，或选择本机练习。';$('joinLive').disabled=false}
      };
@@ -516,11 +542,20 @@ const LiveStudent = await (async()=>{
    if(!consent)throw Error('请先同意课堂同步');
    return ReadingLive.request('lookup:'+action,proof,{items});
  }
- return {scope,secret,display,arrive,join,queue,messageFor,inbox,lookup,
+ return {scope,secret,invitation,display,arrive,join,queue,messageFor,inbox,lookup,
    leave(){sessionStorage.removeItem(approved);consent=false},
    watch(id,fn){observer={id,fn};if(localStorage.getItem(prefix+'sent.'+id))update(id,'交卷已同步给老师')},
    needsFinal(id){return !buffer.has(id)&&!localStorage.getItem(prefix+'sent.'+id)},
    retry(id){send(id)},pending(id){return buffer.has(id)}};
+})();
+
+const LookupPractice=(()=>{
+ const token=new URLSearchParams(location.hash.slice(1)).get('lookup');
+ if(LiveStudent||!ReadingLive.valid(token))return null;
+ return {
+   token,
+   lookup(action,items){return ReadingLive.request('lookup:'+action,null,{items,practice:token})}
+ };
 })();
 
 /* Independent reading classroom. Optional remote adapter; local demo is default. */
@@ -808,12 +843,27 @@ const byId=new Map();
 for(const [code,p] of sets)for(const [l,part] of Object.entries(p.parts))for(const q of part.qs)byId.set(q.id,{code,l,q});
 const urlBase=new URL(preview?location.href:location.protocol==='file:'?'./index.html':'./',location.href);
 urlBase.hash='';urlBase.search='';
-const link=(code='',assignment='')=>urlBase.href+(code?'#student='+encodeURIComponent(code)+(assignment?'&assign='+encodeURIComponent(assignment):''):'')+(LiveStudent?(code?'&':'#')+'live='+encodeURIComponent(LiveStudent.secret):'');
+function link(code='',assignment=''){
+ const url=new URL(urlBase);
+ const fragment=new URLSearchParams();
+ if(code){
+   fragment.set('student',code);
+   if(assignment)fragment.set('assign',assignment);
+ }
+ if(LiveStudent){
+   fragment.set('live',LiveStudent.secret);
+   fragment.set('joinKey',LiveStudent.invitation);
+ }else if(LookupPractice){
+   fragment.set('lookup',LookupPractice.token);
+ }
+ url.hash=fragment.toString();
+ return url.href;
+}
 const aliasRE=/^[A-Z0-9_-]{1,24}$/;
 const call=(action,p)=>Room.call(action,p);
 const initials=x=>x.trim().toUpperCase();
 const badge='<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6C9 4 6 3 2 4v15c4-1 7 0 10 2 3-2 6-3 10-2V4c-4-1-7 0-10 2v15"/></svg>';
-const intro=()=>'<header class="bar"><div><div class="name"><span class="logo">'+badge+'</span><b>高考英语阅读 <em>A–D</em></b></div><div class="tools"><span class="status">'+(LiveStudent?'课堂 '+LiveStudent.display:Room.remote?'云端课堂':preview?'本机试教':'本机自练')+'</span>'+(preview?'<a class="alt" href="'+(teacher?'#student':'#teacher')+'">'+(teacher?'学生入口':'教师工作台')+' ↗</a>':'')+'</div></div></header>';
+const intro=()=>'<header class="bar"><div><div class="name"><span class="logo">'+badge+'</span><b>高考英语阅读 <em>A–D</em></b></div><div class="tools"><span class="status">'+(LiveStudent?'课堂 '+LiveStudent.display:Room.remote?'云端课堂':preview?'本机试教':LookupPractice?'自练 · 在线查词':'本机自练')+'</span>'+(preview?'<a class="alt" href="'+(teacher?'#student':'#teacher')+'">'+(teacher?'学生入口':'教师工作台')+' ↗</a>':'')+'</div></div></header>';
 const iconArt=`<svg viewBox="0 0 400 290" fill="none" aria-hidden="true" class="art">
  <path fill="#f2dba6" stroke="none" d="M39 219q-17-75 35-120t147-50Q316 0 359 118t-23 115q-54 30-132 20T39 219"/>
  <g transform="rotate(-10 205 156)" stroke="#164d44" stroke-width="2.5" stroke-linejoin="round">
@@ -1310,7 +1360,8 @@ function aiNote(text){
  $('lookupState').hidden=!text;
 }
 async function refine(rows,submit=false){
- if(!LiveStudent||readonly)return;
+ const lookup=LiveStudent||LookupPractice;
+ if(!lookup||readonly)return;
  const run=++lookupRun;
  const pairs=rows.filter(({id})=>!lex[id]&&!meanings.has(id)).map(({id})=>[lookupSpec(id),id]);
  if(!pairs.length)return aiNote('');
@@ -1320,7 +1371,7 @@ async function refine(rows,submit=false){
    let pending=pairs.slice(start,start+100);
    for(let attemptNo=0;pending.length&&attemptNo<=40;attemptNo++){
      if(run!==lookupRun)return;
-     const batch=await LiveStudent.lookup(attemptNo===0&&submit?'queue':'get',pending.map(([spec])=>spec));
+     const batch=await lookup.lookup(attemptNo===0&&submit?'queue':'get',pending.map(([spec])=>spec));
      if(run!==lookupRun)return;
      const wait=[];
      let updated=false;
@@ -1677,7 +1728,9 @@ function joinByLink(){
       if(invite.protocol!=='https:'||invite.origin!==urlBase.origin||
          ![urlBase.pathname,urlBase.pathname+'index.html'].includes(invite.pathname)||
          !ReadingLive.valid(key))throw Error();
-      const fields=new URLSearchParams(invite.hash.slice(1)),clean=new URLSearchParams({live:key});
+      const fields=new URLSearchParams(invite.hash.slice(1)),invitation=fields.get('joinKey');
+      if(!ReadingLive.valid(invitation))throw Error();
+      const clean=new URLSearchParams({live:key,joinKey:invitation});
       TaskBook.parseLink(fields);
       for(const k of ['student','work','tasks'])if(fields.has(k))clean.set(k,fields.get(k));
       $('classLink').value='';$('pop').close();go(urlBase.href+'#'+clean);
@@ -1686,7 +1739,7 @@ function joinByLink(){
 }
 async function studentPage(){
  const ordinary=typeof ReadingLive!=='undefined'&&!LiveStudent&&!Room.remote&&route==='student';
- const joinButton=ordinary?'<button class="outline wide" id="pasteInvite" type="button">已有课堂链接？加入老师课堂</button>':'';
+ const joinButton=ordinary&&!LookupPractice?'<button class="outline wide" id="pasteInvite" type="button">已有课堂链接？加入老师课堂</button>':'';
  const incoming=LiveStudent?TaskBook.parseLink(query):[];
  const direct=incoming.length&&query.has('work')?incoming[0]:null;
  const requested=initials(query.get('student')||''), taskId=direct?'work-'+direct.id:query.get('assign');
@@ -1715,12 +1768,12 @@ async function studentPage(){
     <label for="code">姓名拼音缩写</label>
     <input required id="code" autocapitalize="characters" autocomplete="off" maxlength="24" pattern="[A-Za-z0-9_\\-]{1,24}" value="${esc(old)}" placeholder="例如 LXM" ${requested?'readonly':''}>
     ${recover?'<label for="learn">个人学习码</label><input required id="learn" type="password" autocomplete="off" placeholder="粘贴老师发来的学习码">':''}
-    <div class="problem" role="alert">${esc(problem)}</div>
+    <div class="problem" role="alert">${esc(problem||invalidInvite)}</div>
     <button class="main wide">${recover?'继续练习':ordinary?'进入本机自练':'进入课堂'}　→</button>
     ${joinButton}
     <button type="button" id="recover" class="flat" ${(LiveStudent||ordinary)&&!requested?'hidden':''}>${requested?'使用其他缩写':recover?'首次登记':'已有学习码？换设备继续'}</button>
-    <p class="fine">${LiveStudent?'请使用缩写。仅本次课堂的作答同步给老师。':Room.remote?'仅向你的老师同步课堂作答。':'仅保存在此浏览器，老师看不到自练进度。跟班上课请打开老师发的课堂链接。'}</p></form></div>`);
-  if(ordinary)$('pasteInvite').onclick=joinByLink;
+    <p class="fine">${LiveStudent?'请使用缩写。仅本次课堂的作答同步给老师。':Room.remote?'仅向你的老师同步课堂作答。':LookupPractice?'答卷保存在本机。提交生词时只发送题库词位查义。':'仅保存在此浏览器，老师看不到自练进度。'}</p></form></div>`);
+  if($('pasteInvite'))$('pasteInvite').onclick=joinByLink;
   $('recover').onclick=()=>requested?go(link()):deskForm(!recover);
   $('signin').onsubmit=async e=>{
     e.preventDefault();const form=e.currentTarget,btn=form.querySelector('.main');if(btn.disabled)return;
@@ -1770,18 +1823,19 @@ async function studentPage(){
   };
   const tasksHtml=()=>assignments.length?'<div class="taskList"><h2>老师布置的作业<span class="pill">'+assignments.length+'</span></h2>'+assignments.slice().reverse().map(taskRow).join('')+'</div>':'';
   const personal=attempts.filter(a=>!a.assignmentId).reverse();
-  page(`<div class="welcome"><div><div class="kicker">我的课堂　/　${esc(student.code)}</div><h1>阅读练习</h1>
+  page(`<div class="welcome"><div><div class="kicker">${LiveStudent?'我的课堂':'自主练习'}　/　${esc(student.code)}</div><h1>阅读练习</h1>
    <p>${LiveStudent?'实时课堂 · 作答自动同步给老师，请在本机续做':Room.remote?'作业和进度已同步':ordinary?'仅本机保存 · 老师看不到自练进度':'本机试用，进度仅保存在当前浏览器'}${!LiveStudent&&!ordinary?' · '+assignments.filter(a=>attemptsByTask.get(a.id)?.status!=='submitted').length+' 份作业待完成':''}</p></div>
    <div class="tools"><button class="outline" id="copyMe">复制专属链接</button><button class="flat" id="refresh">刷新</button><button class="flat" id="change">退出</button></div></div>
    <div class="columns"><div class="box">
    ${LiveStudent?'<h2>我的课堂 <span class="pill">'+LiveStudent.display+'</span></h2><button id="arrivalState" class="flat" role="status">正在向老师报到…</button><div id="classTasks">'+tasksHtml()+'</div><p id="emptyTasks" '+(assignments.length?'hidden':'')+'>暂无指定作业。收到老师的测试链接后，可直接打开练习。</p><small id="inboxState"></small>':
-      ordinary?'<h2>跟老师一起练习</h2><p>上课请打开老师发来的课堂链接，或在这里粘贴。自练记录保留在本机。</p>'+joinButton:
+      ordinary?(LookupPractice?'<h2>在线查词</h2><p>提交生词后将补充语境义，作答记录保存在本机。</p>':'<h2>自主练习</h2><p>练习记录保存在本机。</p>'+joinButton):
       '<h2>老师布置的作业<span class="pill">'+assignments.length+'</span></h2>'+(assignments.slice().reverse().map(taskRow).join('')||'<div class="quiet">还没有作业，可以先自主练习。</div>')}</div>
    <div class="box"><h2>${LiveStudent?'课堂选题':'自主练习'}</h2>${picker()}<button id="start" class="main wide" aria-haspopup="dialog">选择练习模式　→</button></div></div>
    ${modePicker()}
    ${personal.length?'<div class="box"><h2>练习记录</h2>'+personal.map(a=>'<div class="line"><div><b>'+esc(byId.has(a.itemIds[0])?resolve(a.itemIds).name:'旧版练习')+'</b><small>'+esc(summary(a))+'</small></div><button class="outline" data-practice="'+esc(a.id)+'">'+(a.status==='submitted'?'复盘':'继续')+'</button></div>').join('')+'</div>':''}`);
   wirePicker();
-  if(ordinary)$('pasteInvite').onclick=joinByLink;
+  if(invalidInvite)message(invalidInvite);
+  if($('pasteInvite'))$('pasteInvite').onclick=joinByLink;
   if(LiveStudent)LiveStudent.arrive(student);
   $('change').onclick=()=>{remember(null);LiveStudent?.leave();go(link())};
   $('refresh').onclick=()=>location.reload();

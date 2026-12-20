@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-u6OueQiz+KFjY/LaFcf45zYFOFIK38Y3pJoE4saX6ek='; style-src 'unsafe-inline'; img-src data:; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-KnZncVeU6aF7eTFeBNvWoz1mukXkngB6jHniJ91f0mQ='; style-src 'unsafe-inline'; img-src data:; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; form-action 'none'; base-uri 'none'">
 <title>教师入口 · 高考英语阅读 A–D</title>
 <link rel="icon" href="data:,">
 <style>
@@ -107,21 +107,30 @@ a[aria-disabled=true]{pointer-events:none;opacity:.5}
 </div></header>
 <main class="wrap">
 <div class="heading">
-<div><div class="kicker">教师工作台</div><h1>实时课堂与答卷复盘</h1>
-<p>跟进学生当前题目和每次改选，查看正误、原文依据与解析。</p></div>
+<div><div class="kicker">教师工作台</div><h1>答卷与解析</h1>
+<p>查看答卷、原文依据与解析。</p></div>
 <div class="actions" id="tools" hidden><button id="clear">清空本页</button><button class="primary" id="more">＋ 继续导入</button></div>
 </div>
 <section class="card classroom">
 <div id="signArea"><h2>教师登录</h2>
-<p>使用语法填空的教师邮箱和密码。登录后复制课堂链接，学生同意同步并填好缩写后，即可查看到班情况和答题进度。</p>
+<p>使用语法填空的教师邮箱和密码登录。</p>
 <form id="sign"><input id="email" type="email" placeholder="教师邮箱" autocomplete="username" aria-label="教师邮箱" required>
 <input id="pass" type="password" placeholder="密码" autocomplete="current-password" aria-label="密码" required>
-<button class="primary" id="signin">登录实时课堂 →</button></form></div>
-<div id="liveTools" hidden><div class="row classHead"><h2>我的课堂　<span id="roomCode"></span></h2><small id="account"></small></div>
-<p>请把下方的课堂链接私发给学生。普通学生首页仅供自练，老师看不到那里的进度。</p>
-<div class="actions"><button id="newTask" class="primary" aria-expanded="false" aria-controls="taskPanel">＋ 布置作业</button><button id="copyLink">复制课堂链接</button><a class="try" id="tryLive" target="_blank" rel="noopener noreferrer">打开本班学生页 ↗</a><button id="pause">暂停接收</button><button id="logout">退出登录</button></div>
-<p><span id="dictState" role="status">本机词典可用</span>　<button id="checkDict">检查查词服务</button></p>
-<input hidden id="invite" readonly aria-label="课堂链接"></div>
+<button class="primary" id="signin">登录 →</button></form></div>
+<div id="liveTools" hidden>
+<div class="row classHead"><div><h2>教师账户</h2><small id="account"></small></div><button id="logout">退出登录</button></div>
+<div class="extras">
+<div class="actions"><button id="checkDict">检查查词服务</button><button id="copyPractice" hidden>复制在线查词自练链接</button><a class="try" id="tryPractice" hidden target="_blank" rel="noopener noreferrer">打开查词自练 ↗</a></div>
+<p id="dictState" role="status">本机词典可用</p>
+<input hidden id="practiceLinkText" readonly aria-label="在线查词自练链接">
+</div>
+<div class="extras" id="roomSetup" hidden><h2>尚未创建课堂</h2><button id="createRoom" class="primary" disabled>创建课堂</button></div>
+<div class="extras" id="roomTools" hidden>
+<h2>我的课堂　<span id="roomCode"></span></h2>
+<div class="actions"><button id="newTask" class="primary" aria-expanded="false" aria-controls="taskPanel">＋ 布置作业</button><button id="copyLink">复制课堂链接</button><a class="try" id="tryLive" target="_blank" rel="noopener noreferrer">打开本班学生页 ↗</a><button id="pause">暂停接收</button></div>
+<input hidden id="invite" readonly aria-label="课堂链接">
+</div>
+</div>
 <p id="liveState" role="status"></p>
 <section id="taskPanel" hidden>
 <div class="row"><h2>布置作业</h2><button id="closeTask" aria-label="收起布置作业">收起 ↑</button></div>
@@ -253,14 +262,19 @@ const ReadingLive = (() => {
       mode:'cors',cache:'no-store',redirect:'error',
       headers:{'Content-Type':'application/json',apikey:anon,Authorization:'Bearer '+(jwt||anon)},
       body:JSON.stringify({p_action:action,p_params:{proof,...params}}),signal:AbortSignal.timeout(10000)});
-    const data=await response.json();
+    const data=await response.json().catch(()=>({}));
     if(!response.ok) {
+      if(action==='status'&&!tasks&&!lookup&&data.message==='未知操作。'){
+        const error=Error('课堂服务待更新。');
+        error.code='READING_UPGRADE_REQUIRED';
+        throw error;
+      }
       if(tasks&&(data.code==='PGRST202'||response.status===404))throw Error('未启用自动派发');
       if(data.code==='PGRST202'||response.status===404)throw Error('课堂尚未启用，请核对安装 SQL。');
-      if(data.code==='42501')throw Error(jwt?'已登录，但该账户未通过原教师权限检查。':'课堂邀请已失效。');
+      if(data.code==='42501')throw Error(jwt?'已登录，但该账户未通过原教师权限检查。':lookup?'查词链接已失效。':'课堂邀请已失效。');
       if(response.status===401)throw Error('登录已失效，请重新登录。');
       if(data.code==='40001')throw Error('记录已锁定或已有更新。');
-      if(data.code==='P0001')throw Error('课堂已暂停、容量已满或记录格式有误。');
+      if(data.code==='P0001')throw Error(lookup?'查词服务暂不可用。':'课堂已暂停、容量已满或记录格式有误。');
       throw Error('连接失败，请核对网络与课堂配置。');
     }
     return data;
@@ -439,23 +453,50 @@ function put(parent, tag, text, cls) {
 let session=null, generation=0, timer, expiry, cursor=0, classroomOpen=false, offline=false, bad=0;
 const solutions=new Map(),loading=new Set();
 async function checkDictionary(){
- if(!session?.secret)return;
+ if(!session)return;
  const g=generation;
- $('dictState').textContent='本机词典可用 · 正在检查 DeepSeek…';
- let note='本机词典可用 · DeepSeek 未连接';
+ $('dictState').textContent='正在检查 DeepSeek…';
  try{
-  const proof=await ReadingLive.access('join',session.secret);
-  const status=await ReadingLive.request('lookup:get',proof,{items:[]});
-  if(status.ready)note='本机词典可用 · DeepSeek 查词服务在线';
- }catch{}
- if(g===generation)$('dictState').textContent=note;
+   const status=await rpc('lookup:status',{});
+   if(g!==generation)return;
+   $('copyPractice').hidden=status.configured!==true;
+   $('dictState').textContent=status.ready?'DeepSeek 查词服务在线':'本机词典可用 · DeepSeek 未连接';
+ }catch{
+   if(g===generation)$('dictState').textContent='本机词典可用 · 在线查词入口待更新';
+ }
 }
 $('checkDict').onclick=checkDictionary;
+$('copyPractice').onclick=async()=>{
+ const button=$('copyPractice'),g=generation;
+ button.disabled=true;
+ try{
+   const data=await rpc('lookup:practice_link',{});
+   if(g!==generation)return;
+   requireValue(ReadingLive.valid(data.token),'在线查词服务尚未配对。');
+   const url=new URL('./',location.href);
+   url.hash=new URLSearchParams({lookup:data.token}).toString();
+   $('tryPractice').href=url.href;
+   $('tryPractice').hidden=false;
+   try{
+     await navigator.clipboard.writeText(url.href);
+     if(g===generation)$('dictState').textContent='查词自练链接已复制';
+   }catch{
+     if(g!==generation)return;
+     $('practiceLinkText').value=url.href;
+     $('practiceLinkText').hidden=false;
+     $('practiceLinkText').select();
+   }
+ }catch(e){
+   if(g===generation)$('dictState').textContent=problem(e);
+ }finally{
+   button.disabled=false;
+ }
+};
 async function showLaterGlosses(words){
  if(!words.length||!session?.secret||!selected?.live)return;
  const g=generation;
  try{
-  const proof=await ReadingLive.access('join',session.secret);
+  const proof=await ReadingLive.access('join',session.invitation);
   for(let i=0;i<words.length;i+=100){
     let pending=words.slice(i,i+100);
     for(let n=0;n<40&&pending.length;n++){
@@ -844,21 +885,72 @@ const taskDesk=(()=>{
 
 let polling=false;
 function studentURL(){
- if(!session?.secret||location.protocol!=='https:')return '';
- const link=new URL('./',location.href);link.hash='live='+session.secret;
+ if(!session?.invitation||location.protocol!=='https:')return '';
+ const link=new URL('./',location.href);
+ link.hash=new URLSearchParams({live:session.secret,joinKey:session.invitation}).toString();
  return link.href;
 }
 function updateDoor(){
- const url=studentURL();
+ const href=classroomOpen?studentURL():'';
  const door=$('studentDoor');
- door.textContent=session?'本班学生入口 ↗':'本机自练 ↗';
- for(const a of [door,$('tryLive')]){
-   const href=session?(classroomOpen?url:''):'./index.html';
-   if(href)a.setAttribute('href',href);else a.removeAttribute('href');
-   a.setAttribute('aria-disabled',String(!href));
+ door.textContent=href?'本班学生入口 ↗':'本机自练 ↗';
+ door.setAttribute('href',href||'./index.html');
+ if(href)$('tryLive').setAttribute('href',href);
+ else {
+   $('tryLive').removeAttribute('href');
+   $('invite').hidden=true;$('invite').value='';
  }
- if(!classroomOpen){$('invite').hidden=true;$('invite').value=''}
+ $('tryLive').setAttribute('aria-disabled',String(!href));
 }
+function showRoomSetup(canCreate=true){
+ $('roomTools').hidden=$('monitor').hidden=true;
+ $('roomSetup').hidden=false;
+ $('createRoom').disabled=!canCreate;
+ liveStatus(canCreate?'':'课堂服务待更新。可照常查看解析及导入答卷。');
+}
+function showTeacherTools(){
+ $('signArea').hidden=true;
+ $('liveTools').hidden=$('manualImport').hidden=false;
+ $('account').textContent=$('email').value.trim();
+ $('email').value='';
+ library();
+ checkDictionary();
+}
+async function checkClassroom(g){
+ try{
+   const state=await rpc('status',{});
+   if(g!==generation)return;
+   requireValue(typeof state.created==='boolean','课堂状态格式有误。');
+   showTeacherTools();
+   if(state.created)await poll(g,true);
+   else showRoomSetup();
+ }catch(e){
+   if(g!==generation)return;
+   if(e.code!=='READING_UPGRADE_REQUIRED')throw e;
+   // Old projects can authorize preview and import without touching the legacy feed.
+   const entries=await rpc('review',{ids:[allIds[0]]});
+   if(g!==generation)return;
+   verifyKeys(entries,[allIds[0]]);
+   showTeacherTools();
+   showRoomSetup(false);
+ }
+}
+$('createRoom').onclick=async()=>{
+ if(!session||session.invitation||$('createRoom').disabled)return;
+ const g=generation;
+ $('createRoom').disabled=true;
+ liveStatus('正在创建课堂…');
+ try{
+   const state=await rpc('create',{confirm:true});
+   if(g!==generation)return;
+   requireValue(state.created===true,'未收到创建确认，可稍后重试。');
+   await poll(g,true);
+ }catch(e){
+   if(g===generation)liveStatus(problem(e));
+ }finally{
+   if(g===generation)$('createRoom').disabled=false;
+ }
+};
 function drawMonitor(force=false){
  if(!session?.secret)return;
  const now=Date.now(),cloud=reports.filter(r=>r.live);
@@ -910,7 +1002,11 @@ function exitLive(msg=''){
  generation++;clearTimeout(timer);clearTimeout(expiry);
  $('dictState').textContent='本机词典可用';session=null;cursor=0;bad=0;polling=false;taskDesk.reset();
  arrivals.clear();$('arrivals').replaceChildren();$('activity').replaceChildren();
+ classroomOpen=false;
  $('roomCode').textContent='';$('monitor').hidden=$('manualImport').hidden=true;
+ $('roomSetup').hidden=$('roomTools').hidden=$('copyPractice').hidden=$('tryPractice').hidden=true;
+ $('tryPractice').removeAttribute('href');
+ $('practiceLinkText').value='';$('practiceLinkText').hidden=true;
  updateDoor();offline=false;solutions.clear();loading.clear();
  $('invite').value='';$('invite').hidden=true;$('account').textContent='';
  $('pass').value='';$('email').value='';$('signArea').hidden=false;$('liveTools').hidden=true;
@@ -923,16 +1019,31 @@ async function poll(g,first=false){
  try{
    const data=await rpc('feed',{since:cursor});
    if(g!==generation)return;
-   requireValue(ReadingLive.valid(data.secret)&&Array.isArray(data.rows),'课堂数据格式有误。');
-   session.secret=data.secret;switchLabel(data.open);
+   if(data.created===false){
+     if(session.invitation){
+       session.secret=session.invitation=null;
+       taskDesk.reset();
+       arrivals.clear();$('arrivals').replaceChildren();$('activity').replaceChildren();
+       reports.splice(0,reports.length,...reports.filter(r=>!r.live));
+       if(selected?.live)selected=reports[0]||null;
+       if(reports.length)reveal();else clearPage();
+       cursor=0;
+     }
+     switchLabel(false);showRoomSetup();
+     polling=false;$('updateFeed').disabled=false;
+     return;
+   }
+   requireValue(data.created===true&&ReadingLive.valid(data.secret)&&ReadingLive.valid(data.invitation)
+      &&Array.isArray(data.rows),'课堂数据格式有误。');
+   session.secret=data.secret;session.invitation=data.invitation;
+   switchLabel(data.open);
    if(first){
-     const tag=await ReadingLive.access('display',data.secret);
+     const tag=await ReadingLive.access('display',data.invitation);
      if(g!==generation)return;
      $('roomCode').textContent=tag.slice(0,6).toUpperCase();
-     $('monitor').hidden=$('manualImport').hidden=false;$('intro').hidden=true;
-     $('signArea').hidden=true;$('liveTools').hidden=false;
-     $('account').textContent=$('email').value.trim();
-     $('email').value='';library();taskDesk.boot(g);checkDictionary();
+     $('roomTools').hidden=$('monitor').hidden=false;
+     $('roomSetup').hidden=$('intro').hidden=true;
+     taskDesk.boot(g);
    }
    let changed=false,arrived=false;
    for(const row of data.rows){
@@ -962,7 +1073,12 @@ async function poll(g,first=false){
    if(data.rows.length===10)delay=60;
  }catch(e){
    if(g!==generation)return;
-   if(first||/教师权限|失效/.test(e.message))return exitLive(problem(e));
+   if(/教师权限|失效/.test(e.message))return exitLive(problem(e));
+   if(first){
+     showRoomSetup();liveStatus(problem(e));
+     polling=false;$('updateFeed').disabled=false;
+     return;
+   }
    delay=5000;liveStatus(problem(e)+' 5 秒后重试，当前显示上次记录。');
  }
  if(g===generation){
@@ -982,8 +1098,8 @@ $('sign').onsubmit=async e=>{
    if(g!==generation)return;
    session=result;cursor=0;
    expiry=setTimeout(()=>exitLive('登录已到期，请重新登录。'),result.ttl*1000);
-   await poll(g,true);
- }catch(e){if(g===generation)liveStatus(problem(e))}
+   await checkClassroom(g);
+ }catch(e){if(g===generation)exitLive(problem(e))}
  finally{$('signin').disabled=false}
 };
 $('copyLink').onclick=async()=>{
