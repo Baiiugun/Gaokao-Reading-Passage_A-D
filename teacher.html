@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-d8G8t1mP80Ldr4diY5bRWUhqwVV5hiSsfccSEGV9kQc='; style-src 'unsafe-inline'; img-src data:; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-og9BmiEDoYr21fr2lXHAn7w2JcC+ydB+Xen6lvqUPxk='; style-src 'unsafe-inline'; img-src data:; connect-src https://br-cute-tahr-8eff7472.supabase.aidap-global.cn-beijing.volces.com; form-action 'none'; base-uri 'none'">
 <title>教师入口 · 高考英语阅读 A–D</title>
 <link rel="icon" href="data:,">
 <style>
@@ -138,10 +138,30 @@ a[aria-disabled=true]{pointer-events:none;opacity:.5}
 #onlineDesk section{padding:0;border:0}
 #onlineDesk form{display:flex;gap:.55rem;align-items:end;flex-wrap:wrap;padding:.65rem 0 1rem}
 #onlineDesk form label{display:grid;gap:.25rem}
-#onlineDesk #studentChoices{display:flex;gap:.5rem;flex-wrap:wrap;flex-basis:100%;max-height:12rem;overflow:auto}
+#onlineDesk #studentChoices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:.6rem;flex:1 0 100%;min-width:0;margin-top:.35rem}
 #onlineDesk .actions{flex-wrap:wrap}
-#onlineDesk .member-choice{display:flex;align-items:center;gap:.3rem}
-#onlineDesk input[type=checkbox]{min-width:auto;width:auto;margin:0}
+#onlineDesk #studentChoices .member-choice{display:flex;align-items:center;gap:.6rem;padding:.65rem .8rem;border:1px solid var(--rule);border-radius:9px;cursor:pointer;min-width:0}
+#onlineDesk .member-choice:has(:checked){background:var(--pale);border-color:#81a695}
+#onlineDesk input[type=checkbox]{width:1.1rem;height:1.1rem;flex:none;margin:0;accent-color:var(--green)}
+#onlineDesk .member-name{min-width:0;overflow-wrap:break-word;word-break:normal}
+#onlineDesk .member-code{display:inline-block;max-width:100%;font-weight:650;overflow-wrap:break-word}
+#onlineDesk .danger{color:#983822;border-color:#e2cac3}
+#onlineDesk .danger:hover{background:#fff4ed}
+#onlineDesk .row{flex-wrap:wrap}
+#onlineDesk .row>*,#onlineDesk form label{min-width:0;max-width:100%}
+#onlineDesk .online-card>div:first-child{flex:1 1 20rem}
+#onlineDesk .online-card button{font-size:14px;padding:8px 11px}
+#onlineDesk .online-card .actions{gap:7px}
+#onlineDesk .recent-type{font-size:.82rem;font-weight:650;color:var(--green);background:var(--pale);padding:.13rem .45rem;border-radius:5px;display:inline-block;margin-left:.6rem}
+#onlineDesk .recent-work{font-size:14px;margin-top:.3rem}
+#onlineDesk .filters{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#onlineDesk .filters button{padding:6px 12px;font-size:14px}
+#onlineDesk .filters [aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
+#onlineDesk .overview{margin:.6rem 0;padding-bottom:.65rem;border-bottom:1px solid var(--rule)}
+#onlineDesk .overview small{display:block}
+#onlineDesk #onlineStatus:not(:empty){background:#f1f7f4;padding:.65rem .8rem;border-radius:8px;color:var(--ink)}
+#onlineDesk #onlineTrash .online-card>div:first-child{flex-basis:24rem}
+@media(max-width:620px){#onlineDesk .online-card>div:first-child{flex-basis:100%}#onlineDesk form>label{width:100%}}
 .online-card{padding:.7rem 0;border-bottom:1px solid #e2e9e3;gap:.55rem;flex-wrap:wrap}
 .online-card small{display:block}
 #basketResults,#basketItems{max-height:18rem;overflow:auto;margin:.5rem 0}
@@ -186,6 +206,7 @@ a[aria-disabled=true]{pointer-events:none;opacity:.5}
   <button type="button" data-pane="classes" aria-pressed="false">临时课堂</button>
   <button type="button" data-pane="tasks" aria-pressed="false">布置练习</button>
   <button type="button" data-pane="legacy" aria-pressed="false">旧课堂答卷</button>
+  <button type="button" data-pane="trash" hidden>回收站</button>
 </nav>
 <p id="onlineStatus" role="status"></p><input id="onlineLinkText" aria-label="待复制的链接" readonly hidden>
 <section id="onlineStudents">
@@ -194,6 +215,15 @@ a[aria-disabled=true]{pointer-events:none;opacity:.5}
     <label>姓名（选填）<input name="name" maxlength="48" placeholder="李小艺" autocomplete="off"></label>
     <button class="primary" type="submit">保存学生</button>
   </form>
+  <div class="row overview">
+    <div><h3>最近练习</h3><small>套题练习包括整卷和单篇，考点练习包括专项和题篮。仅显示已同步给你的记录。</small></div>
+    <button id="refreshStudents" type="button">刷新动态</button>
+  </div>
+  <div id="exportSettings" class="row" hidden>
+    <button id="chooseExportFolder" type="button">绑定补充词库</button>
+    <button id="forgetExportFolder" type="button" hidden>改为下载 ZIP</button>
+    <small id="exportTarget"></small>
+  </div>
   <div id="studentCards"></div>
 </section>
 <section id="onlineClasses" hidden>
@@ -218,7 +248,17 @@ a[aria-disabled=true]{pointer-events:none;opacity:.5}
 </section>
 <section id="onlineProgress" hidden>
   <div class="row"><h2 id="watchedName"></h2><div class="actions"><button id="backToPeople" type="button">返回</button><button id="onlineRefresh" type="button">刷新动态</button></div></div>
+  <div class="row overview"><div class="filters" id="practiceFilters" role="group" aria-label="筛选练习类型">
+    <button type="button" data-filter="all" aria-pressed="true">全部</button>
+    <button type="button" data-filter="paper">套题练习</button>
+    <button type="button" data-filter="skill">考点练习</button>
+  </div><small id="scopeHint"></small></div>
   <div id="onlineAttemptList"></div>
+</section>
+<section id="onlineTrash" hidden>
+  <h2>回收站</h2>
+  <p>恢复学生会保留原进度，需要重新发链接、邀请入课或布置练习。恢复已交卷的记录后仍为只读。</p>
+  <div id="removedRows"></div>
 </section>
 </div>
 <section id="taskPanel" hidden>
@@ -273,7 +313,7 @@ a[aria-disabled=true]{pointer-events:none;opacity:.5}
 <small id="keyState">有教师解析文件时，无需登录即可配合答卷使用。</small>
 <select id="library" hidden aria-label="选择备课试卷"></select><button id="prepare" hidden>查看全卷解析</button></div>
 <details id="teaching" hidden>
-<summary>命题与方法</summary>
+<summary>教师备课 · 命题与方法</summary>
 <details class="help"><summary>高考阅读考什么？</summary><p>先看原卷题位，再读题干、圈关键词、回原文取证，最后核对选项。连续局部题可从上次定位处往下找，跨段、全文和图表题需回读核实。</p></details>
 <div id="lessonSkills" aria-label="阅读能力"><div id="lessonFour" class="lesson-four"></div><div id="lessonThree" class="lesson-three"></div></div>
 <p id="lessonStatus" role="status"></p>
@@ -614,7 +654,7 @@ function vocabularyPosition(word,paper){
  const tokens=[...text.matchAll(new RegExp(tokenPattern,'gu'))],lo=Number(first),hi=Number(last);
  if(!tokens[lo]||!tokens[hi]||lo>hi||hi-lo>=9)return null;
  if(word.canonical&&word.canonical!==canonical)return null;
- return {text,canonical,position,lo,hi,count:tokens.length,selected:text.slice(tokens[lo].index,tokens[hi].index+tokens[hi][0].length)};
+ return {text,canonical,position,lo,hi,original:q.position,originalCode:q.origin||paper.code,count:tokens.length,selected:text.slice(tokens[lo].index,tokens[hi].index+tokens[hi][0].length)};
 }
 function verifiedVocabulary(words,paper,live=false){
  const seen=new Set(),reportTerms=new Map(live?teacherMeanings:[]);
@@ -902,7 +942,7 @@ async function showLaterGlosses(words){
    for(let i=0;i<list.length&&valid();i+=40){
     const batch=list.slice(i,i+40);
     let data;
-    try{data=await rpc('context:get',{items:batch.map(v=>v.spec)});}
+    try{data=await rpc(onlineBuild&&onlineDesk.supportsAliases()?'online:teacher_glosses':'context:get',{items:batch.map(v=>v.spec)});}
     catch{continue}
     if(!valid())return;
     for(const {spec,count} of batch){
@@ -1374,7 +1414,8 @@ const taskDesk=(()=>{
      const targets=requireTargets(),classId=config.classroom?.id||null,itemIds=current.slice();
      const key=JSON.stringify([targets,classId,itemIds]);
      if(deliveryRequest?.key!==key)deliveryRequest={key,id:crypto.randomUUID()};
-     const rows=await config.api('assign',{id:deliveryRequest.id,targets,classId,itemIds});
+     const rows=await config.api('assign',{id:deliveryRequest.id,targets,classId,itemIds,
+       expectedIds:config.expectedIds(targets,config.students)});
      if(config!==online||!session)return;
      deliveryRequest=null;
      showOnlineLinks(rows,config);
@@ -1861,6 +1902,7 @@ $('teaching').ontoggle=reloadTeaching;
 const onlineDesk=(()=>{
   let students=[], classes=[], room=null, focus=null, pane='students';
   let timer, fence=0, last='', watched=null, polling=false;
+  let enhanced=false, filter='all', attempts=[], requestNumber=0, exportNumber=0;
   const api=(action,data={})=>rpc('online:teacher_'+action,data);
   const sentLink=(key,value)=>{
     const url=new URL('./',location.href);
@@ -1870,14 +1912,39 @@ const onlineDesk=(()=>{
   const hideLink=()=>{$('onlineLinkText').hidden=true;$('onlineLinkText').value='';};
   const status=value=>{$('onlineStatus').textContent=value;};
   const person=row=>row.name?row.name+' · '+row.code:row.code;
+  const expectedIds=(codes,roster=students)=>Object.fromEntries(roster
+    .filter(s=>codes.includes(s.code)).map(s=>[s.code,s.id]));
   const activeMembers=()=>room?.members.filter(m=>m.active)||[];
+  const typeName={paper:'套题练习',skill:'考点练习'};
+  const typeOf=row=>sets[paperFor(row.itemIds).code]?'paper':'skill';
+  const when=value=>new Date(value).toLocaleString('zh-CN',{hour12:false});
+  function activity(row){
+    if(row.status==='submitted')return '已交卷';
+    const room=classes.find(c=>c.id===row.classId);
+    if(room?.closed)return '课堂已结束 · 未交卷';
+    if(room?.paused)return '课堂已暂停';
+    return row.mode==='lookup'?'摘词中':row.mode==='exam'?'做题中':'未交卷';
+  }
+  const origin=row=>[
+    row.classId?'临时课堂 · '+(classes.find(c=>c.id===row.classId)?.title||'课堂练习'):'个人练习',
+    row.assignmentId?'老师布置':'学生自选'
+  ].join(' · ');
   const namedAttempt=row=>{
     const paper=paperFor(row.itemIds);
-    const q=paper.questions.find(q=>q.number===row.active);
-    return paper.title+' · '+row.answered+'/'+row.itemIds.length+' 题'+
-      (row.status==='submitted'?' · 已交卷':q?' · '+q.position.letter+q.position.number+
-        (row.choice?' '+row.choice:''):' · 进行中');
+    const q=row.active==null?paper.questions[0]:paper.questions.find(q=>q.number===row.active);
+    const location=q&&row.status!=='submitted'?' · '+(q.origin?q.position.name+' · ':'')+
+      q.position.letter+q.position.number+(row.choice?' '+row.choice:''):'';
+    const title=paper.title.replace(/ · \d+ 题$/,'');
+    return title+' · '+row.answered+'/'+row.itemIds.length+' 题 · '+activity(row)+location;
   };
+  function recent(box,row,idle){
+    box.replaceChildren();
+    put(box,'strong',person(row));
+    if(!row.latest){put(box,'small',idle);return;}
+    put(box,'span',typeName[typeOf(row.latest)],'recent-type');
+    put(box,'div',namedAttempt(row.latest),'recent-work');
+    put(box,'small',origin(row.latest)+' · 最近同步 '+when(row.latest.updatedAt));
+  }
   function button(parent,text,fn,cls=''){
     const b=put(parent,'button',text,cls);
     b.type='button';
@@ -1906,11 +1973,25 @@ const onlineDesk=(()=>{
     }
   }
   const check=(g,turn=fence)=>g===generation&&turn===fence&&!!session;
-  async function reload(){
-    const g=generation;
-    const data=await api('index');
-    if(!check(g))return false;
+  const pendingUpgrade='教师管理服务尚未更新，仍可查看动态。';
+  function applyIndex(data){
     students=data.students;classes=data.classes;
+    const next=data.deskVersion===13;
+    if(enhanced!==next){
+      // A live upgrade changes the available actions even if the roster is identical.
+      enhanced=next;
+      $('studentCards').replaceChildren();
+      last='';
+      if(enhanced&&$('onlineStatus').textContent===pendingUpgrade)status('');
+    }
+    $('exportSettings').hidden=!enhanced;
+    $('onlineNav').querySelector('[data-pane=trash]').hidden=!enhanced;
+  }
+  async function reload(){
+    const g=generation,turn=fence;
+    const data=await api('index');
+    if(!check(g,turn))return false;
+    applyIndex(data);
     return true;
   }
   function setPane(value){
@@ -1920,27 +2001,396 @@ const onlineDesk=(()=>{
     $('onlineStudents').hidden=value!=='students';
     $('onlineClasses').hidden=value!=='classes';
     $('onlineProgress').hidden=value!=='progress';
+    $('onlineTrash').hidden=value!=='trash';
+    attempts=[];filter='all';
+    $('removedRows').replaceChildren();
     $('taskPanel').hidden=true;
     status('');hideLink();
   }
   function closeReport(){
     watched=null;
-    if(selected?.online||selected?.legacy){
+    const current=selected?.online||selected?.legacy;
+    reports.splice(0,reports.length,...reports.filter(r=>!r.online&&!r.legacy));
+    if(current){
       selected=null;
-      reports.splice(0,reports.length,...reports.filter(r=>!r.online&&!r.legacy));
       if(reports.length){selected=reports[0];reveal();}
-      else {$('room').hidden=$('tools').hidden=true;}
-    }
+      else clearPage();
+    }else if(selected&&!selected.preview)list();
   }
   function showPeople(){
     setPane('students');focus=room=null;closeReport();
+    if(!enhanced)status(pendingUpgrade);
+    drawPeople();schedule();
+  }
+  async function deleteStudent(student){
+    const g=generation,turn=fence,studentId=student.id;
+    const info=await api('delete_info',{studentId});
+    if(!check(g,turn))return;
+    const notice='删除学生「'+person(student)+'」？\n'+
+      info.records+' 条进度将随学生移入回收站，退出 '+info.classes+' 个课堂名单，撤回 '+info.tasks+' 份练习。\n'+
+      '专属链接和个人课堂访问将失效。恢复后需重新发链接、邀请入课或布置练习。';
+    if(!confirm(notice))return;
+    await api('delete_student',{studentId,code:student.code,name:student.name,stamp:info.stamp});
+    if(!check(g,turn))return;
+    exportNumber++;hideLink();
+    if(await reload()){showPeople();status('学生已移至回收站，旧链接已失效。');}
+  }
+  async function deleteAttempt(record){
+    const g=generation,turn=fence,student=focus.student;
+    const submitted=record.status==='submitted';
+    const details=[person(student),namedAttempt(record),origin(record),when(record.updatedAt)].join('\n');
+    if(!confirm('只删除以下一条进度？\n'+details+'\n这份记录会从师生列表和词表导出中移除，可在回收站恢复。'+
+      (record.assignmentId?'未撤回的作业允许学生重新开始。':'')))return;
+    try{
+      await api('delete_attempt',{id:record.id,studentId:student.id,submitted,revision:record.revision});
+    }catch(error){
+      if(check(g,turn)&&error.code==='40001')await refresh(true);
+      throw error;
+    }
+    if(!check(g,turn))return;
+    exportNumber++;
+    closeReport();
+    attempts=attempts.filter(a=>a.id!==record.id);
+    displayAttempts(attempts);last='';
+    status('这条进度已移至回收站。');
+    await refresh(true);
+  }
+  async function showTrash(){
+    setPane('trash');focus=room=null;closeReport();
+    const g=generation,turn=fence,box=$('removedRows');
+    const rows=await api('trash');
+    if(!check(g,turn))return;
+    if(!rows.students.length&&!rows.attempts.length)put(box,'p','回收站为空。');
+    for(const item of [...rows.students,...rows.attempts]){
+      const attempt=!!item.studentId;
+      const card=put(box,'div',null,'row online-card'),text=put(card,'div');
+      put(text,'strong',person(item)+(attempt?' · '+namedAttempt(item):' · 学生及进度'));
+      if(attempt)put(text,'small',origin(item)+' · 原进度 '+when(item.updatedAt));
+      put(text,'small','删除于 '+when(item.removedAt));
+      button(card,attempt?'恢复进度':'恢复学生',async()=>{
+        const args=attempt?{id:item.id,studentId:item.studentId,revision:item.revision}:
+          {studentId:item.id,removedAt:item.removedAt};
+        await api(attempt?'restore_attempt':'restore_student',args);
+        if(!check(g,turn))return;
+        await showTrash();
+        if(g===generation&&pane==='trash')status(attempt?'已恢复这条进度。':'已恢复学生，请从「我的学生」复制新链接。');
+      });
+    }
+  }
+  // A browser exposes a directory handle, not the absolute Mac path. Verify the sync marker
+// on selection and again before every export. Never persist a write handle on a shared origin.
+const supplementFolder='00-补充词库',markerId='93bba14b-4014-45fe-8e83-1f73403fb76b';
+const inboxLabel='00-补充词库 / 待汇总';
+let selectedFolder=null,downloadOnly=false;
+const utf8=new TextEncoder();
+async function digest(text){
+  const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',utf8.encode(text)));
+  return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('').slice(0,16);
+}
+function setExportFolder(folder,zip=false){
+  selectedFolder=folder;
+  downloadOnly=zip;
+  $('chooseExportFolder').hidden=!!folder||!window.showDirectoryPicker;
+  $('forgetExportFolder').hidden=zip||!window.showDirectoryPicker;
+  $('exportTarget').textContent=folder?'已绑定 '+inboxLabel+'，按原卷和篇章保存 JSON 与 Markdown。':
+    zip||!window.showDirectoryPicker?'ZIP 仅供转存，请解压到「'+inboxLabel+'」。':
+    '首次导出时请选择「_Book-高中教辅-高考教辅 / '+supplementFolder+'」。';
+}
+setExportFolder(null);
+async function matchesFolder(dir){
+  if(dir.name.normalize('NFC')!==supplementFolder)return false;
+  try{
+    const file=await (await dir.getFileHandle('00-目录标识.json')).getFile();
+    if(file.size>2048)return false;
+    const data=JSON.parse(await file.text());
+    return data.schema==='reading-ad.supplement-folder/1'&&data.folder===supplementFolder&&data.marker===markerId;
+  }catch{return false;}
+}
+async function bindFolder(){
+  const g=generation,turn=fence,oldFolder=selectedFolder,oldMode=downloadOnly;
+  const valid=()=>check(g,turn)&&oldFolder===selectedFolder&&oldMode===downloadOnly;
+  try{
+    const dir=await window.showDirectoryPicker({id:'reading-ad-supplements-13',mode:'readwrite'});
+    if(!valid())return false;
+    const ok=await matchesFolder(dir);
+    if(!valid())return false;
+    if(!ok){
+      status('未写入。请选择高考教辅下的「00-补充词库」，并确认「00-目录标识.json」已同步。');
+      return false;
+    }
+    setExportFolder(dir);
+    status('已绑定「'+supplementFolder+'」。本页后续导出将直接保存。');
+    return true;
+  }catch(err){
+    if(valid())status(err.name==='AbortError'?'已取消选择，未写入。':'未获得目录权限，可点「改为下载 ZIP」后手动转存。');
+    return false;
+  }
+}
+$('chooseExportFolder').onclick=e=>run(e.currentTarget,bindFolder);
+$('forgetExportFolder').onclick=()=>{setExportFolder(null,true);status('本页改为下载 ZIP，解压后请放入「'+inboxLabel+'」。');};
+
+function markRow(source,entry){
+  const {canonical,original,originalCode:code,lo,hi,text}=source;
+  const unit=canonical.split('/')[1],positions=entry?.positions||Array.from({length:hi-lo+1},(_,i)=>lo+i);
+  const tokens=[...text.matchAll(new RegExp(tokenPattern,'gu'))];
+  const form=positions.map((n,i)=>(i?(n===positions[i-1]+1?' ':' … '):'')+tokens[n][0]).join('');
+  return {
+    paper_code:code,paper_name:original.name,piece:original.letter+'篇',
+    occurrence_key:code+'/'+unit+':'+positions.join(','),unit,word_positions:positions,
+    original_form:form,lemma:entry?.lemma||null,pos:entry?.pos||null,meaning:entry?.meaning||null,
+    context:text,gloss_status:entry?'已有语境义':'待查询',mark_status:'当前标记'
+  };
+}
+function fileContents(group,batch,revision){
+  const {rows,source,date,student_code,contributor,content_id}=group;
+  const base=[source.material_slug,source.chapter_label,'阅读词',batch,revision,'补充',date,student_code,
+    contributor+'-'+content_id].join('__');
+  const data={schema:'reading-ad.supplement/1',kind:'阅读词补充',date,student_code,contributor,content_id,
+    batch,revision,batch_scope:'补充词表',source,rows};
+  const safe=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+    .replace(/[\r\n]+/g,' ').replace(/[\\|*_~\x60\[\]]/g,'\\$&');
+  const md=['# '+source.material_slug+' · '+source.chapter_label+' · 阅读词补充','',
+    '学生缩写 '+safe(student_code)+'　｜　上海日期 '+date+'　｜　'+batch+' '+revision+'　｜　'+rows.length+' 条','',
+    '原卷名称 '+source.paper_name+'　｜　原卷篇目 '+source.piece+'　｜　卷号 '+source.paper_code,'',
+    '供教师核对。汇总读取同名 JSON，待查询的词保留原文，难度与标题留待制词时确认。','',
+    '| 原形 | 词性 | 语境义 | 原文词形 | 标记 | 原句或选项 |',
+    '|---|---|---|---|---|---|',
+    ...rows.map(r=>'| '+[r.lemma||'待核对',r.pos||'—',r.meaning||'待查询',r.original_form,r.mark_status,r.context].map(safe).join(' | ')+' |'),''];
+  return {base,json:JSON.stringify(data,null,2)+'\n',md:md.join('\n')};
+}
+async function supplements(student,rows){
+  const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  const contributor=await digest('reading-ad:contributor:'+student.id);
+  const groups=new Map();
+  for(const row of rows){
+    const {paper_code,paper_name,piece}=row,group=sets[paper_code].group;
+    const key=paper_code+'/'+piece;
+    const slug=(group==='模拟题'?paper_name:paper_code).normalize('NFKC').replace(/[^a-zA-Z0-9\u3400-\u9fff]+/g,'-').replace(/^-+|-+$/g,'');
+    if(!groups.has(key))groups.set(key,{date,student_code:student.code,contributor,
+      source:{paper_code,paper_name,material_slug:slug,board:'阅读',piece,location:'阅读-'+piece,
+        chapter_label:'阅读理解'+piece,purpose:'阅读词',courses:['高中英语'],catalog_group:group,
+        source_type:({'高考题':'真题','模拟题':'模拟卷'})[group]||null,title:null,level:null,catalog_version:ContextGloss.version},
+      rows:[]});
+    groups.get(key).rows.push(row);
+  }
+  for(const group of groups.values())group.content_id=await digest(JSON.stringify([group.source,group.rows]));
+  return [...groups.values()];
+}
+
+// Supplemental batches are separate from finished decks. Scan the local chapter, not the whole tree.
+async function storePair(dir,group,active){
+  let max=0,batch=0,exact=null;
+  const revisions=new Map();
+  for await(const name of dir.keys()){
+    const m=/__B(\d{3,})__v(\d{2,})__补充__(\d{4}-\d{2}-\d{2})__[A-Z0-9_-]+__([a-f0-9]{16})-([a-f0-9]{16})(?:__副本\d+)?\.(?:json|md)$/.exec(name);
+    if(!m)continue;
+    if(!Number.isSafeInteger(+m[1])||!Number.isSafeInteger(+m[2]))continue;
+    max=Math.max(max,+m[1]);
+    revisions.set(+m[1],Math.max(revisions.get(+m[1])||0,+m[2]));
+    if(m[4]!==group.contributor)continue;
+    if(m[5]===group.content_id)exact=[+m[1],+m[2]];
+    if(m[3]!==group.date)continue;
+    batch=Math.max(batch,+m[1]);
+  }
+  const [b,v]=exact||[batch||max+1,(revisions.get(batch)||0)+1];
+  const files=fileContents(group,'B'+String(b).padStart(3,'0'),'v'+String(v).padStart(2,'0'));
+  async function read(name){
+    try{return await (await (await dir.getFileHandle(name)).getFile()).text();}
+    catch(e){if(e.name==='NotFoundError')return null;throw e;}
+  }
+  choose:for(let i=0;i<100;i++){
+    const base=files.base+(i?'__副本'+i:'');
+    const pending=[];
+    for(const ext of ['md','json']){
+      const name=base+'.'+ext,prior=await read(name);
+      if(prior===null)pending.push([name,files[ext]]);
+      else if(prior!==files[ext])continue choose;
+    }
+    // Commit JSON last, since it's the input to the aggregator.
+    for(const [name,content] of pending){
+      if(!active())return;
+      const handle=await dir.getFileHandle(name,{create:true});
+      const sink=await handle.createWritable({mode:'exclusive'});
+      try{
+        if(!active()||(await handle.getFile()).size)throw Error('文件状态已变化');
+        await sink.write(content);
+        if(!active())throw Error('已取消');
+        await sink.close();
+      }catch(err){await sink.abort().catch(()=>{});throw err;}
+      if(await read(name)!==content)throw Error('写入校验失败');
+    }
+    return;
+  }
+  throw Error('同名文件过多');
+}
+async function writeSupplements(folder,groups,active){
+  const write=async()=>{
+    if(!active())return;
+    if(!await matchesFolder(folder))throw Error('无法确认目录');
+    if(!active())return;
+    const inbox=await folder.getDirectoryHandle('待汇总',{create:true});
+    for(const group of groups){
+      if(!active())return;
+      const paper=await inbox.getDirectoryHandle(group.source.material_slug,{create:true});
+      const chapter=await paper.getDirectoryHandle(group.source.chapter_label,{create:true});
+      await storePair(chapter,group,active);
+    }
+  };
+  if(navigator.locks)await navigator.locks.request('reading-ad-supplements',write);else await write();
+}
+
+// Standard ZIP STORE, Unicode filenames. No external service or library.
+function zipPairs(groups){
+  const files=[],directory=[];
+  let offset=0;
+  const header=n=>new DataView(new ArrayBuffer(n));
+  const table=Array.from({length:256},(_,v)=>{
+    for(let i=0;i<8;i++)v=(v>>>1)^((v&1)?0xedb88320:0);
+    return v;
+  });
+  for(const group of groups){
+    const pair=fileContents(group,'B001','v01');
+    const dir=group.source.material_slug+'/'+group.source.chapter_label+'/';
+    for(const ext of ['json','md']){
+      const name=utf8.encode(dir+pair.base+'.'+ext),data=utf8.encode(pair[ext]);
+      let crc=-1;
+      for(const byte of data)crc=(crc>>>8)^table[(crc^byte)&255];
+      const local=header(30),central=header(46);
+      local.setUint32(0,0x04034b50,true);central.setUint32(0,0x02014b50,true);central.setUint16(4,20,true);
+      for(const [h,k] of [[local,0],[central,2]]){
+        h.setUint16(k+4,20,true);h.setUint16(k+6,0x800,true);
+        const [y,m,d]=group.date.split('-').map(Number);
+        h.setUint16(k+12,((y-1980)<<9)|(m<<5)|d,true);
+        h.setUint32(k+14,~crc,true);
+        h.setUint32(k+18,data.length,true);h.setUint32(k+22,data.length,true);h.setUint16(k+26,name.length,true);
+      }
+      central.setUint32(42,offset,true);
+      files.push(local,name,data);directory.push(central,name);
+      offset+=30+name.length+data.length;
+    }
+  }
+  const end=header(22);
+  end.setUint32(0,0x06054b50,true);
+  end.setUint16(8,groups.length*2,true);end.setUint16(10,groups.length*2,true);
+  end.setUint32(12,directory.reduce((n,x)=>n+x.byteLength,0),true);end.setUint32(16,offset,true);
+  return new Blob([...files,...directory,end],{type:'application/zip'});
+}
+async function downloadPairs(groups,active){
+  const first=groups[0];
+  const key=await digest(groups.map(g=>g.contributor+g.content_id).join(','));
+  const filename=groups.length===1?fileContents(first,'B001','v01').base:
+    ['阅读A-D',groups.length+'篇','阅读词','补充',first.date,first.student_code,key].join('__');
+  if(!active())return;
+  const href=URL.createObjectURL(zipPairs(groups)),link=document.createElement('a');
+  link.href=href;link.download=filename+'.zip';document.body.append(link);
+  try{link.click();}finally{link.remove();setTimeout(()=>URL.revokeObjectURL(href),30000);}
+}
+
+async function exportWords(student,attemptId=null){
+  if(!selectedFolder&&!downloadOnly&&window.showDirectoryPicker&&!await bindFolder())return;
+  const g=generation,turn=fence,runId=++exportNumber,folder=selectedFolder;
+  const active=()=>check(g,turn)&&exportNumber===runId&&selectedFolder===folder;
+  const request={studentId:student.id,attemptId};
+  const specs=new Map(),marks=[],submitted=[];
+  let after=null, stamp=null, ignored=0;
+  status('正在整理 '+person(student)+' 的标记，包含尚未提交的生词…');
+  for(;;){
+    const page=await api('words',{...request,after,stamp});
+    if(!active())return;
+    stamp=page.stamp;
+    for(const row of page.rows){
+      const paper=paperFor(row.itemIds);
+      const sentKeys=new Set(),units=new Set();
+      for(const id of row.marks){
+        const source=string(id,80)&&vocabularyPosition({id},paper);
+        if(!source||ContextGloss.isBlocked(source.canonical,source.lo,source.hi)){ignored++;continue;}
+        const spec=ContextGloss.publicSpec(source.canonical,source.lo,source.hi);
+        specs.set(spec,source.count);
+        units.add(source.canonical);
+        marks.push({source,sentKeys});
+      }
+      // Compare the original spans in this same attempt. A different token can represent
+      // the same phrase. A cancelled mark is never itself an export row.
+      for(const id of row.picked){
+        const source=string(id,80)&&vocabularyPosition({id},paper);
+        if(!source||!units.has(source.canonical)||ContextGloss.isBlocked(source.canonical,source.lo,source.hi))continue;
+        specs.set(ContextGloss.publicSpec(source.canonical,source.lo,source.hi),source.count);
+        submitted.push({source,sentKeys});
+      }
+    }
+    if(page.rows.length<25)break;
+    const tail=page.rows.at(-1).id;
+    if(tail===after)throw Error('未能完整读取历史记录，请重新导出。');
+    after=tail;
+  }
+  const skipped=ignored?' 已排除 '+ignored+' 处无效或受保护的词位。':'';
+  if(!marks.length){status('没有可导出的标记。'+skipped);return;}
+  // Prefer the same validated phrase spans as the reader, even if a single word is preloaded.
+  const list=[...specs.keys()];
+  for(let i=0;i<list.length;i+=40){
+    const items=list.slice(i,i+40);
+    const data=await api('glosses',{items});
+    if(!active())return;
+    for(const spec of items)ContextGloss.remember(teacherMeanings,data.entries?.[spec],spec,specs.get(spec));
+  }
+  const unique=new Map();
+  function resolveMark(source){
+    const {canonical,lo,hi,count}=source;
+    const entry=ContextGloss.resolved(teacherMeanings,canonical,lo,hi,count);
+    return markRow(source,entry);
+  }
+  for(const {source,sentKeys} of submitted)sentKeys.add(resolveMark(source).occurrence_key);
+  for(const {source,sentKeys} of marks){
+    const row=resolveMark(source),key=row.occurrence_key;
+    if(sentKeys.has(key)||unique.get(key)?.mark_status==='已提交')row.mark_status='已提交';
+    unique.set(key,row);
+  }
+  const numeric=new Intl.Collator('en',{numeric:true});
+  const rows=[...unique.values()].sort((a,b)=>numeric.compare(a.occurrence_key,b.occurrence_key));
+  const groups=await supplements(student,rows);
+  if(!active())return;
+  const latest=await api('words',{...request,stamp,checkOnly:true});
+  if(!active())return;
+  if(latest.stamp!==stamp)throw Error('学生进度有更新，请重新导出。');
+  const pending=rows.filter(r=>!r.meaning).length;
+  const note=person(student)+' · '+groups.length+' 篇 · '+rows.length+' 条生词。'+
+    (pending?pending+' 条语境义待查询。':'')+skipped;
+  const message='已发起 ZIP 下载，解压后请放入「'+inboxLabel+'」。';
+  if(folder){
+    try{
+      await writeSupplements(folder,groups,active);
+      if(active())status('已核对并保存到「'+inboxLabel+'」。'+note);
+      return;
+    }catch(err){
+      if(active()){
+        setExportFolder(null);
+        status('目录写入未完成。请检查「00-补充词库」的同步和权限后重试，如有空文件请核对。也可选择「改为下载 ZIP」转存。');
+      }
+      return;
+    }
+  }
+  await downloadPairs(groups,active);
+  if(active())status(message+note);
+}
+
+  function drawPeople(){
+    const signature=JSON.stringify([students,classes]);
+    if(last===signature)return;
+    last=signature;
+    const current=[...$('studentCards').children];
+    if(students.length&&current.length===students.length&&students.every((s,i)=>current[i].dataset.key===JSON.stringify([s.id,s.name,s.code]))){
+      students.forEach((s,i)=>recent(current[i].firstElementChild,s,enhanced?'暂无同步记录':'请点查看动态'));
+      return;
+    }
     const box=$('studentCards');box.replaceChildren();
     if(!students.length)put(box,'p','添加一名学生即可发练习和查看动态。');
     for(const row of students){
       const card=put(box,'div',null,'row online-card');
-      const identity=put(card,'div');put(identity,'strong',person(row));
+      card.dataset.key=JSON.stringify([row.id,row.name,row.code]);
+      recent(put(card,'div'),row,enhanced?'暂无同步记录':'请点查看动态');
       const actions=put(card,'div',null,'actions');
       button(actions,'查看动态',()=>watch(row),'primary');
+      if(enhanced)button(actions,'导出生词',()=>exportWords(row));
       button(actions,'布置练习',()=>compose(row,null));
       button(actions,'复制专属链接',async()=>{
         const g=generation,turn=fence;
@@ -1953,6 +2403,7 @@ const onlineDesk=(()=>{
         const reply=await api('student_link',{id:row.id,rotate:true});
         if(check(g,turn))await copyLink('learn',reply.link,'新专属链接');
       });
+      if(enhanced)button(actions,'删除学生',()=>deleteStudent(row),'danger');
     }
   }
   function pickedCodes(form){
@@ -1964,7 +2415,9 @@ const onlineDesk=(()=>{
     for(const person of students){
       const label=put(box,'label',null,'member-choice');
       const option=put(label,'input');option.type='checkbox';option.name='members';option.value=person.code;
-      label.append(person.name?person.name+' '+person.code:person.code);
+      const name=put(label,'span',null,'member-name');
+      if(person.name)name.append(person.name+' · ');
+      put(name,'span',person.code,'member-code');
     }
   }
   function showRooms(){
@@ -1989,6 +2442,8 @@ const onlineDesk=(()=>{
     schedule();
   }
   function renderRoom(controls=false){
+    const current=classes.find(c=>c.id===room.id);
+    if(current)Object.assign(current,{closed:room.closed,paused:room.paused});
     const title=$('onlineClassTitle');
     title.textContent=room.title+ (room.closed?' · 已结束':room.paused?' · 已暂停':'');
     $('classBrowser').hidden=true;$('classDetail').hidden=false;
@@ -2001,8 +2456,7 @@ const onlineDesk=(()=>{
     const roster=$('classRoster');roster.replaceChildren();
     for(const member of room.members){
       const item=put(roster,'div',null,'row online-card'),body=put(item,'div');
-      put(body,'strong',person(member));
-      put(body,'small',member.latest?namedAttempt(member.latest):member.arrivedAt?'已进入课堂':'等待进入');
+      recent(body,member,member.arrivedAt?'已进入课堂':'等待进入');
       if(!member.active)put(body,'small','已移出');
       const actions=put(item,'div',null,'actions');
       button(actions,'查看动态',()=>watch(member,room.id),'primary');
@@ -2023,7 +2477,7 @@ const onlineDesk=(()=>{
       const codes=pickedCodes(form),title=form.elements.title.value.trim();
       const g=generation,turn=fence,key=JSON.stringify([title,codes]);
       if(deliveryFormId?.key!==key)deliveryFormId={key,id:crypto.randomUUID()};
-      const created=await api('create_class',{id:deliveryFormId.id,title,codes});
+      const created=await api('create_class',{id:deliveryFormId.id,title,codes,expectedIds:expectedIds(codes)});
       if(!check(g,turn))return;
       deliveryFormId=null;form.reset();await reload();
       if(!check(g,turn))return;
@@ -2035,7 +2489,11 @@ const onlineDesk=(()=>{
     const form=e.currentTarget,b=e.submitter||form.querySelector('button[type=submit]');
     run(b,async()=>{
       const g=generation,turn=fence;
-      await api('student',{code:form.elements.code.value,name:form.elements.name.value});
+      const code=form.elements.code.value.trim().toUpperCase(),name=form.elements.name.value.trim();
+      const existing=students.find(s=>s.code===code);
+      if(existing?.name&&name&&name!==existing.name&&
+         !confirm('缩写 '+code+' 已属于「'+existing.name+'」。将姓名改为「'+name+'」并保留原进度？如果是另一位学生，请取消并使用不同缩写。'))return;
+      await api('student',{code,name,expectedId:existing?.id});
       if(!check(g,turn))return;
       await reload();
       if(check(g,turn)){form.reset();showPeople();status('学生已保存。');}
@@ -2046,8 +2504,9 @@ const onlineDesk=(()=>{
     const form=e.currentTarget,b=e.submitter||form.querySelector('button[type=submit]');
     run(b,async()=>{
       const g=generation,turn=fence;
-      const result=await api('add_members',{id:room.id,codes:pickedCodes(form)});
-      if(check(g,turn)){room=result;renderRoom(true);}
+      const codes=pickedCodes(form);
+      const result=await api('add_members',{id:room.id,codes,expectedIds:expectedIds(codes)});
+      if(check(g,turn)){room=result;renderRoom(true);await reload();}
     });
   };
   $('allClasses').onclick=()=>{const g=generation;reload().then(ok=>{if(ok&&g===generation)showRooms();}).catch(e=>status(problem(e)));};
@@ -2070,7 +2529,11 @@ const onlineDesk=(()=>{
     const g=generation,turn=fence;
     await reload();
     if(!check(g,turn))return;
+    if(student&&!students.some(s=>s.id===student.id)){
+      showPeople();status('学生名单已变化，请重新选择。');return;
+    }
     taskDesk.online({
+      expectedIds,
       classroom,students:classroom?classroom.members.filter(m=>m.active):students,
       code:student?.code||'',api,
       copy:async record=>{
@@ -2092,20 +2555,36 @@ const onlineDesk=(()=>{
     focus={student,classId,assignmentId};
     $('watchedName').textContent=person(student);
     $('onlineAttemptList').replaceChildren();
+    $('scopeHint').textContent=assignmentId?'仅本次作业':classId?'仅本次课堂':'个人练习和全部课堂';
+    applyFilter('all');
     await refresh(true);
   }
+  function applyFilter(value){
+    filter=value;
+    for(const b of $('practiceFilters').querySelectorAll('button'))
+      b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
+    if(watched&&!attempts.some(a=>a.id===watched.id&&(filter==='all'||typeOf(a)===filter)))closeReport();
+    displayAttempts(attempts);
+  }
+  $('practiceFilters').onclick=e=>{
+    const b=e.target.closest('[data-filter]');
+    if(b)applyFilter(b.dataset.filter);
+  };
   function displayAttempts(list){
     const root=$('onlineAttemptList');root.replaceChildren();
-    if(!list.length) put(root,'p','等待学生开始练习。');
-    for(const record of list){
+    const visible=list.filter(a=>filter==='all'||typeOf(a)===filter);
+    if(!visible.length) put(root,'p',filter==='all'?'暂无已同步的练习。':'暂无'+typeName[filter]+'记录。');
+    for(const record of visible){
       const row=put(root,'div',null,'row online-card');
       const text=put(row,'div');
-      put(text,'strong',namedAttempt(record));
-      put(text,'small',(record.classId?'课堂练习':'个人练习')+
-        ' · 查词 '+record.lookups+' 次 · '+new Date(record.updatedAt).toLocaleString('zh-CN'));
+      put(text,'strong',typeName[typeOf(record)]+' · '+namedAttempt(record));
+      put(text,'small',origin(record)+' · 查词 '+record.lookups+' 次 · 最近同步 '+when(record.updatedAt));
       const actions=put(row,'div',null,'actions');
       button(actions,'查看作答',()=>openReport(record.id,true),'primary');
-      if(record.status==='draft')button(actions,'清除进度',async()=>{
+      if(enhanced){
+        button(actions,'导出本次生词',()=>exportWords(focus.student,record.id));
+        button(actions,'删除进度',()=>deleteAttempt(record),'danger');
+      }else if(record.status==='draft')button(actions,'清除进度',async()=>{
         if(!confirm('清除这份未交练习的进度？'))return;
         const g=generation,turn=fence;
         try{
@@ -2134,19 +2613,42 @@ const onlineDesk=(()=>{
     if(prior)reports.splice(reports.indexOf(prior),1);
     reports.unshift(entry);
     target.revision=data.revision;
-    if(explicit||selected===prior){selected=entry;if(explicit)tab='answers';reveal();}
+    if(explicit||selected===prior){
+      selected=entry;
+      if(explicit){tab='answers';$('search').value='';}
+      reveal();
+    }
     if(explicit)$('room').scrollIntoView({block:'start'});
   }
   async function refresh(force=false){
     const g=generation,turn=fence;
     if(!check(g,turn)||(!force&&(polling||document.hidden)))return schedule();
+    const request=++requestNumber;
+    const valid=()=>check(g,turn)&&requestNumber===request;
     polling=true;
     try{
+      if(pane==='students'){
+        const data=await api('index');
+        if(!valid())return;
+        applyIndex(data);
+        drawPeople();
+      }
       if(pane==='progress'&&focus){
-        const data=await api('attempts',{id:focus.student.id,classId:focus.classId,assignmentId:focus.assignmentId});
-        if(!check(g,turn))return;
+        const scope={id:focus.student.id,classId:focus.classId,assignmentId:focus.assignmentId};
+        let data=await api('attempts',scope);
+        if(!valid())return;
         const signature=JSON.stringify(data);
-        if(signature!==last){displayAttempts(data);last=signature;}
+        if(signature!==last||force){
+          let batch=data;
+          while(enhanced&&batch.length===100){
+            const tail=batch.at(-1);
+            batch=await api('attempts',{...scope,before:tail.updatedAt,beforeId:tail.id});
+            if(!valid())return;
+            if(batch.at(-1)?.id===tail.id)throw Error('历史进度读取异常，请刷新。');
+            data=data.concat(batch);
+          }
+          attempts=data;displayAttempts(data);last=signature;
+        }else data=attempts;
         if(watched){
           const active=data.find(a=>a.id===watched.id);
           if(!active)closeReport();
@@ -2155,18 +2657,24 @@ const onlineDesk=(()=>{
       }
       if(pane==='classes'&&room){
         const data=await api('class',{id:room.id});
-        if(!check(g,turn))return;
+        if(!valid())return;
         const signature=JSON.stringify(data);
         if(signature!==last){room=data;last=signature;renderRoom();}
       }
-    }catch(error){if(check(g,turn))status(problem(error));}
+    }catch(error){
+      if(valid()){
+        if(error.code==='42501'&&pane==='progress'){closeReport();attempts=[];displayAttempts([]);last='';}
+        status(problem(error));
+      }
+    }
     finally {
-      if(g===generation){polling=false;schedule();}
+      if(g===generation&&requestNumber===request){polling=false;schedule();}
     }
   }
   function schedule(){
     clearTimeout(timer);
-    if(session&&((pane==='progress'&&focus)||(pane==='classes'&&room)))timer=setTimeout(refresh,2000);
+    if(session&&((pane==='progress'&&focus)||(pane==='classes'&&room)||pane==='students'))
+      timer=setTimeout(refresh,pane==='students'?6000:2000);
   }
   async function legacy(){
     setPane('legacy');closeReport();
@@ -2192,7 +2700,7 @@ const onlineDesk=(()=>{
     }
     if(!check(g,turn))return;
     status(read?'已读取 '+read+' 份旧课堂答卷。':'没有旧课堂答卷。');
-    if(read){selected=reports.find(r=>r.legacy);tab='answers';reveal();}
+    if(read){selected=reports.find(r=>r.legacy);tab='answers';$('search').value='';reveal();}
   }
   $('onlineNav').onclick=event=>{
     const b=event.target.closest('button');if(!b)return;
@@ -2202,23 +2710,26 @@ const onlineDesk=(()=>{
         case 'classes':return reload().then(ok=>{if(ok)showRooms();});
         case 'tasks':return compose();
         case 'legacy':return legacy();
+        case 'trash':return showTrash();
       }
     });
   };
   $('onlineRefresh').onclick=()=>refresh(true);
-  function back(){
+  $('refreshStudents').onclick=()=>refresh(true);
+  async function back(){
     const id=focus?.classId;
     if(id)return openRoom(id);
-    showPeople();
+    if(await reload())showPeople();
   }
   $('backToPeople').onclick=e=>run(e.currentTarget,back);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&session)refresh(true);});
   function reset(){
+    setExportFolder(null);
     clearTimeout(timer);fence++;last='';focus=room=watched=null;polling=false;
-    students=[];classes=[];deliveryFormId=null;
+    students=[];classes=[];attempts=[];deliveryFormId=null;enhanced=false;
     $('onlineDesk').hidden=true;
     $('createOnlineClass').reset();$('saveOnlineStudent').reset();$('addClassMember').reset();
-    for(const id of ['studentCards','classCards','studentChoices','classRoster','onlineAttemptList'])$(id).replaceChildren();
+    for(const id of ['studentCards','classCards','studentChoices','classRoster','onlineAttemptList','removedRows','watchedName','onlineClassTitle'])$(id).replaceChildren();
     hideLink();status('');
   }
   async function boot(g){
@@ -2228,7 +2739,7 @@ const onlineDesk=(()=>{
       showPeople();
     }
   }
-  return {boot,reset,async useLesson(route){await compose();if(session&&pane==='tasks')taskDesk.useLesson(route);}};
+  return {boot,reset,supportsAliases:()=>enhanced,async useLesson(route){await compose();if(session&&pane==='tasks')taskDesk.useLesson(route);}};
 })();
 
 function list() {
@@ -2318,7 +2829,8 @@ function detail(skipLookup=false) {
     }
     if(same)box.querySelectorAll('details').forEach((d,i)=>{if(saved[i])d.open=true});
   } else if (tab === 'words') {
-    if (!vocabulary.length) put(box,'p','本次练习没有标记生词。').id = 'emptywords';
+    if (selected.online&&onlineDesk.supportsAliases())put(box,'p','这里显示学生已提交的生词。上方「导出本次生词」包含最新同步的标记，已取消的词会排除。');
+    if (!vocabulary.length) put(box,'p',selected.online?'尚未提交生词。':'本次练习没有标记生词。').id = 'emptywords';
     const lookups=[];
     for (const v of vocabulary) {
       const row = put(box,'article',null,'line');
