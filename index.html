@@ -35,17 +35,21 @@ table{width:100%;border-collapse:collapse;text-align:left}
 .w{display:inline;padding:0;font:inherit;background:none;color:inherit;vertical-align:baseline;border-radius:3px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overflow-wrap:anywhere;touch-action:pan-y}
 #app[data-mode=lookup] .w{cursor:pointer}.w:not(:disabled):hover{background:#dbefe6;color:inherit}#quizPane .w:not(:disabled):hover{background:var(--lav);color:inherit}
 .w.known{background:#c8efdc;box-shadow:0 1px 0 #74b9a3}#quizPane .w.known{background:#e3ddff;box-shadow:0 1px 0 #a898ee}
-#app[data-mode=exam] .w.known{background:none;box-shadow:none;text-decoration:underline 2px #55ad8c;text-underline-offset:4px}
-#app[data-mode=exam] #quizPane .w.known{text-decoration-color:#9c8be2}
-#app .w.noted{background:#ffeb9f}#app .w.preview,#app .w.focused{background:#ffe09b;color:#142a2e}
+#app:not(.online-reader)[data-mode=exam] .w.known{background:none;box-shadow:none;text-decoration:underline 2px #55ad8c;text-underline-offset:4px}
+#app:not(.online-reader)[data-mode=exam] #quizPane .w.known{text-decoration-color:#9c8be2}
+#app:not(.online-reader) .w.noted,#app.online-reader .w.noted:not(.known){background:#ffeb9f}
+#app.online-reader .w.known.noted{outline:1px solid #b18336;outline-offset:-1px}
+#app .w.preview,#app .w.focused{background:#ffe09b;color:#142a2e}
 #article .under{text-decoration:underline;text-underline-offset:3px}
 #questions{padding:0 18px 35px;font:clamp(16px,1.21vw,20px)/1.46 var(--serif)}
 .q{padding:18px 0 16px;border-bottom:1px solid var(--line)}.q:last-child{border:none}
 .stem{display:flex;gap:9px;font-weight:bold;margin-bottom:9px}.qno{align-self:flex-start;color:var(--pine);font-weight:bold;border-radius:6px;min-width:30px;font-size:1.04em}
-#app[data-mode=exam] .q.current .qno{color:white;background:var(--pine)}
+#app:not(.online-reader)[data-mode=exam] .q.current .qno{color:white;background:var(--pine)}
 .choice{display:flex;gap:11px;align-items:baseline;margin:2px 0;padding:4px 7px;border-radius:7px}
 .bubble{flex-shrink:0;width:27px;height:27px;font:600 13px/1 system-ui;color:#47605a;border-radius:50%;border:1px solid #c4d4cf;background:white}
-#app[data-mode=lookup] .bubble{opacity:1;color:#75827e;background:#fafcfb;cursor:default}
+#app:not(.online-reader)[data-mode=lookup] .bubble,#app.online-reader .bubble[aria-pressed=false]{color:#75827e;background:#fafcfb}
+#app:not(.online-reader)[data-mode=lookup] .bubble,#app.online-reader .bubble:disabled{opacity:1}
+#app.online-reader .bubble:not(:disabled)[aria-pressed=false]:hover{background:var(--mint);color:var(--pine)}
 .choice.selected{background:#edf6f3}.choice.selected .bubble,#app .choice.selected .bubble{color:white;background:var(--pine);border-color:var(--pine);opacity:1}
 .choice.wrong{background:#fff1eb}.choice.wrong .bubble{color:white;background:#b35337;border-color:#b35337}.choice.correct{box-shadow:inset 0 0 0 1.5px #49a487}
 .notes{font:13px/1.6 system-ui;color:var(--pine);margin-top:6px}
@@ -66,8 +70,12 @@ footer{min-height:62px;padding:8px var(--pad);justify-content:space-between;font
 dialog{border:1px solid var(--line);border-radius:16px;padding:0;width:min(465px,94vw);color:var(--ink);box-shadow:0 24px 80px #17312f30}dialog::backdrop{background:#112e2a59;backdrop-filter:blur(2px)}
 #modal{padding:20px;line-height:1.75}#modal>p{margin-bottom:15px;color:#49605d}#modal label{display:flex;gap:9px;padding:8px 0;align-items:center}input{accent-color:var(--pine)}.modalActions{margin-top:18px;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 .modalActions button{padding:8px 11px;min-width:60px}.summary{display:grid;grid-template-columns:repeat(3,1fr);background:#eff6f2;border-radius:10px;text-align:center;padding:12px;margin:8px 0 16px}.summary b{font-size:23px;color:var(--pine);display:block}
-.jump{display:grid;grid-template-columns:35px repeat(4,1fr);gap:9px;margin-bottom:8px;align-items:center}
-.jump button{background:#f4f6f6;border-radius:6px;padding:7px;font-weight:600}.jump .ok{color:#10604b;background:#e3f5e8}.jump .bad{color:#a3422b;background:#ffebdf}
+.jump{margin-bottom:14px}
+.jump+.jump{border-top:1px solid var(--line);padding-top:10px}
+.jump-title{display:block;line-height:1.45;margin-bottom:7px;overflow-wrap:anywhere;word-break:normal}
+.jump-title span{display:inline-block;white-space:nowrap}
+.jump-questions{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:7px}
+.jump button{background:#f4f6f6;border-radius:6px;padding:7px;min-height:42px;font-weight:600;white-space:nowrap}.jump .ok{color:#10604b;background:#e3f5e8}.jump .bad{color:#a3422b;background:#ffebdf}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:65px;max-width:91vw;width:max-content;border-radius:10px;padding:10px 18px;color:#fff;background:#153e35;box-shadow:0 3px 16px #21463d22;z-index:8;pointer-events:none}#mobile,#print,[hidden]{display:none!important}
 @media(max-width:1180px){#app{--pad:12px}main{gap:9px;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(280px,.92fr)}.cap{padding:10px 11px;min-height:48px}#questions{padding:0 11px 24px}.choice{gap:7px}#passages button{padding:6px 9px}.terms :is(th,td):first-child{padding-left:10px}.terms :is(th,td):last-child{padding-right:8px}.terms td{font-size:13px}.terms td:first-child{font-size:15px}#hint{font-size:12px}.brand b{font-size:16px}#modes button{padding:9px 13px}}
 @media(max-width:900px){#app>header{grid-template-columns:1fr auto;gap:10px}#modes{grid-row:2;grid-column:1/-1}#modes button{flex:1;padding:6px}.headerEnd{gap:6px}.headerEnd button{padding:7px 10px;font-size:13px;min-width:50px}#nav{padding:6px 12px;min-height:42px;gap:6px}#passages{gap:2px;margin-right:auto}#hint{display:none}
@@ -126,6 +134,109 @@ footer{min-height:44px}#storage{max-width:42%;font-size:11px}progress{width:50px
 
 #app.basket #passages{min-width:0;overflow-x:auto;overscroll-behavior-x:contain}
 #app.basket #passages button{flex-shrink:0}
+
+#app.online-reader .brand,#app.online-reader .brand>div{min-width:0}
+#app.online-reader #examName{max-width:none;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+#app.online-reader #detail .actions{flex-wrap:wrap;gap:4px 11px}
+#app.online-reader #detail .actions span{flex:1 1 150px;min-width:0;overflow-wrap:anywhere}
+#app.online-reader #detail .actions button{flex:none;white-space:nowrap}
+@media(max-width:610px){
+ #app.online-reader #nav{flex-wrap:wrap}
+ #app.online-reader #passages{min-width:0;overflow-x:auto}
+ #app.online-reader #passages button{flex-shrink:0}
+ #app.online-reader #nav>.minor{flex:none;white-space:nowrap}
+}
+@media(max-width:360px){
+ #app.online-reader #passages button{padding-inline:3px}
+ #app.online-reader #nav>.minor{padding-inline:5px}
+}
+
+/* Timers and submission controls share the reader's existing theme. */
+#app.timed-practice > header { grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+#practiceLock { flex: none; font-size: 14px; }
+#app.timed-practice footer #practiceSubmit, #app.timed-practice footer #next {
+  min-height: 54px; font-size: 19px; white-space: nowrap;
+}
+#app.timed-practice footer #practiceSubmit { min-width: 158px; }
+#app.timed-practice footer #next { min-width: 200px; }
+#practiceTimer { display: flex; align-items: center; gap: 10px; }
+#practiceTimer .clock { display: flex; align-items: center; gap: 9px; color: var(--pine); }
+#clockLabel { font-size: 13px; white-space: nowrap; }
+#pieceClock { font: 700 32px/1.15 system-ui,sans-serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#practiceTimer button { min-height: 48px; min-width: 88px; padding: 0 13px; font-size: 16px; }
+#practiceTimer .timingModes { display: flex; }
+#practiceTimer .timingModes button:first-child { border-radius: 8px 0 0 8px; }
+#practiceTimer .timingModes button:last-child { border-radius: 0 8px 8px 0; border-left: 0; }
+#practiceTimer .timingModes button[aria-pressed=true] { background: var(--pine); border-color: var(--pine); color: white; }
+#app.saved-piece #hint { font-weight: bold; }
+@media (min-width: 901px) and (max-width: 1180px) {
+  #clockLabel { display: none; }
+}
+@media (max-width: 900px) {
+  #app.timed-practice > header { grid-template-columns: minmax(0,1fr) auto; }
+  #app.timed-practice #practiceTimer { grid-column: 1/-1; grid-row: 2; justify-content: center; }
+  #app.timed-practice footer #practiceSubmit, #app.timed-practice footer #next { min-width: 112px; }
+}
+@media (max-width: 610px) {
+  #practiceLock, #clockLabel { display: none; }
+  #app.timed-practice footer:has(#practiceSubmit:not([hidden])) {
+    display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.35fr); gap: 4px 8px;
+  }
+  #app.timed-practice footer:has(#practiceSubmit:not([hidden])) #storage {
+    grid-column: 1; grid-row: 1; max-width: none; justify-self: start; overflow-wrap: anywhere; min-width: 0;
+  }
+  #app.timed-practice footer:has(#practiceSubmit:not([hidden])) #progress { grid-column: 2; grid-row: 1; }
+  #app.timed-practice footer:has(#practiceSubmit:not([hidden])) #storage[data-sync=ok] { display: none; }
+  #app.timed-practice footer #practiceSubmit, #app.timed-practice footer #next { min-width: 0; padding-inline: 8px; }
+  #app.timed-practice footer #practiceSubmit { grid-column: 1; grid-row: 2; }
+  #app.timed-practice footer #next { grid-column: 2; grid-row: 2; }
+  #app.timed-practice footer #practiceSubmit.main { grid-column: 1/-1; }
+  #app.timed-practice #practiceTimer { justify-content: space-between; gap: 5px; }
+  #pieceClock { font-size: 24px; }
+  #practiceTimer button { min-width: 0; padding-inline: 9px; font-size: 15px; }
+}
+
+/* Original question positions carry numbers only. */
+.neighbor { gap:9px; padding:8px 0; align-items:flex-start; font:inherit; }
+.neighbor .qno { color:inherit; text-align:center; flex:none; }
+.neighbor-box { min-height:64px; background:#edf4f8; border:1px dashed #526c82; }
+.qno { line-height:1.35; }
+.q.current .stem { background:#e1f1e9; border-radius:5px; }
+#practicePurpose { color:var(--deep); font:750 24px/1.2 system-ui,sans-serif; }
+.focused-practice .brand { min-width:0; }
+.focused-practice #leave { flex:none; }
+@media(max-width:610px) {
+  .neighbor-box { min-height:48px; }
+  #practicePurpose { font-size:20px; }
+  #app.focused-practice > header { grid-template-columns:minmax(0,1fr) auto; }
+  #app.focused-practice .headerEnd { flex-wrap:wrap; justify-content:flex-end; }
+}
+
+#passageMode {
+  width: min(100% - 24px, 630px);
+  margin: clamp(20px, 7vh, 72px) auto;
+  padding: clamp(16px, 4vw, 30px);
+  color: #183c33;
+  background: #fff;
+  border: 1px solid #bccfc5;
+  border-radius: 12px;
+}
+#passageModeTitle { margin: 0; font-size: clamp(22px, 4vw, 30px); }
+#passageModeSource { margin: 6px 0 16px; overflow-wrap: anywhere; }
+#passageModeStatus { display: block; margin-top: 16px; }
+.passageModes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#passageMode button {
+  min-height: 78px;
+  justify-content: center;
+  text-align: center;
+  padding: 10px 5px;
+  border: 1px solid #a3baae;
+  border-radius: 9px;
+  background: #f4f8f5;
+}
+#passageMode button:is(:hover,:focus-visible) { border-color: #17624e; background: #e7f3eb; }
+#passageMode button b { font-size: clamp(19px, 4vw, 23px); }
+#app #mobile.choosing, #nav.choosing :is(#hint,#range,#undo,#redo) { display: none; }
 
 :root{--ground:#f3f6f2;--pine:#126555;--deep:#103f37;--ink:#193835;--line:#d8e4dd;--muted:#627771}
 body{background:var(--ground);min-height:100dvh}a{color:var(--pine)}.bar{background:#fff;border-bottom:1px solid var(--line)}
@@ -244,8 +355,15 @@ body{background:var(--ground);min-height:100dvh}a{color:var(--pine)}.bar{backgro
 <div id="screen" hidden>
 <div id="app">
 <header>
- <div class="brand"><button id="leave" aria-label="返回课堂">← 返回</button><div><b>高考英语阅读 <em>A–D</em></b><small id="examName"></small></div></div>
+ <div class="brand"><button id="leave" aria-label="返回课堂">← 返回</button><div><b id="readerBrand">高考英语阅读 <em>A–D</em></b><h1 id="practicePurpose" hidden></h1><small id="examName"></small></div></div>
  <div id="modes" role="group" aria-label="学习模式"><button id="lookup" data-mode="lookup"><span data-icon="search"></span>摘词模式</button><button id="exam" data-mode="exam"><span data-icon="pen"></span>做题模式</button></div>
+ <div id="practiceTimer" hidden aria-label="本篇计时">
+  <div class="clock"><span id="clockLabel">本篇用时</span><output id="pieceClock" role="timer" aria-label="本篇用时">00:00</output></div>
+  <button id="pauseClock" type="button" class="outline">暂停</button>
+  <div class="timingModes" role="group" aria-label="训练方式">
+   <button id="timedMode" type="button" class="outline" aria-pressed="true">计时训练</button><button id="untimedMode" type="button" class="outline" aria-pressed="false">不计时</button>
+  </div>
+ </div>
  <div class="headerEnd"><button id="process" class="outline" hidden>作答过程</button><button id="export" class="outline"><span data-icon="download"></span>导出词表</button><button id="submit" class="main">交卷</button></div>
 </header>
 <div id="nav">
@@ -255,6 +373,15 @@ body{background:var(--ground);min-height:100dvh}a{color:var(--pine)}.bar{backgro
  <button id="undo" class="minor"><span data-icon="undo"></span>撤销</button>
  <button id="redo" class="minor">恢复</button>
 </div>
+<section id="passageMode" hidden aria-labelledby="passageModeTitle">
+ <h2 id="passageModeTitle" tabindex="-1"></h2>
+ <p id="passageModeSource"></p>
+ <div class="passageModes">
+  <button type="button" class="modeOption" id="pieceLookup"><span><b>摘词模式</b><small>先查本篇生词</small></span></button>
+  <button type="button" class="modeOption" id="pieceExam"><span><b>做题模式</b><small>直接开始答题</small></span></button>
+ </div>
+ <small id="passageModeStatus" role="status">进入做题后开始计时。</small>
+</section>
 <div id="mobile"><button data-panel="text">原文</button><button data-panel="quiz">题目</button><button data-panel="words">生词 <span id="mobileCount"></span></button></div>
 <main>
  <section id="textPane">
@@ -274,7 +401,7 @@ body{background:var(--ground);min-height:100dvh}a{color:var(--pine)}.bar{backgro
   </div>
   <div class="legend"><span><i></i>文章</span><span><i></i>题干和选项</span><button id="clear" class="link">清空本篇</button></div>
   <div class="scroll" id="tableWrap">
-    <table class="terms"><colgroup><col><col><col></colgroup><thead><tr><th>单词 / 短语原形</th><th>词性</th><th>中文释义</th></tr></thead><tbody id="rows"></tbody></table>
+    <table class="terms"><colgroup><col><col><col></colgroup><thead><tr><th>单词 / 短语原形</th><th>词性</th><th id="wordMeaningHeading">中文释义</th></tr></thead><tbody id="rows"></tbody></table>
     <div id="empty"></div>
   </div>
   <div id="detail"></div>
@@ -282,8 +409,10 @@ body{background:var(--ground);min-height:100dvh}a{color:var(--pine)}.bar{backgro
  </section>
 </main>
 <footer>
+ <span id="practiceLock" hidden>做题模式 · 试卷已锁定</span>
  <button id="storage" title="点击重试保存"></button>
  <div id="progress"><progress max="15" value="0"></progress><b></b></div>
+ <button class="outline" id="practiceSubmit" hidden>交卷</button>
  <button class="outline" id="next"></button>
 </footer>
 </div>
@@ -323,6 +452,9 @@ function closestEvidence(groups,picks){
 function buildTaskModel(sets, allowBasket=false){
  const version='c510809e',types='444454444341244414511417414175241443414476462711423744454424214612471273446114143111471147414111711151134221123511674674111431611111114141547631141121161114651311167111114741341441121416173117415211311116151114211614651247434121315441374111724411164344174111141731477454121141713471114121135415171141411141113172657424411413475417242731416471114211631411777117214111713467344211173475177117111112761343317111613411157617411113714111114313431613174617111136411141717114313471411147111111743275144111113674571314116411513474311111113114361417111511346347116131611471151111111511141131444113717113141111117131414511317111511113711117112713411111617121111113177146141174711316115411111311636117121117165311117271311411151175114131111171115114511713111117141411115173711111114513176144111116413572171112111117341157115511121316117121137111167157121111161317617112141111131745711161117561314116111111141117111661717141315611111113141147221311517146117111131117171147612174713141116612611411153117211111713151671112116761115314112114731411511611114761112314111117635511667112111113576417111611111131117126713711111151111113717441156111311561716147112113476671115111163111161117114111713116114121111711141316111161613171111111151761114371121111117341517251115131171716411635111141117111171111141317111211611141435111171713171164711111473111517141411463111345114364111761157116111513711157121611411151317111113711151111111111414117316112415661311147121111113471211124111111311117111114613451117112114716367614114117111345116141111517111347142131771113117114116141471131112161713164117124511511471374114537611311147114154171646317112411141171131112111714351117121111147171436116131111116117111111711314767111113611171654612113161716211112111131671471311411711173114611116731144165112711413111117112214171375111116164511173211111111111371115111111711317411112141411361457111426731111611111617111151311';
  const lessons=[{"skill":1,"example":"2026-新课标2卷-A-22","practice":["M25-01-A-22","M26-01-A-22","2024-新课标2卷-A-22"]},{"skill":2,"example":"2025-新课标1卷-A-21","practice":["M25-04-A-22","M26-16-A-22","2026-新课标1卷-D-33"]},{"skill":3,"example":"2025-新课标1卷-B-26","practice":["M25-04-C-29","M26-02-C-28","2026-新课标1卷-C-30"]},{"skill":4,"example":"2025-新课标1卷-C-30","practice":["M25-05-B-26","M26-01-D-34","2024-全国甲卷-C-29"]},{"skill":5,"example":"2026-新课标1卷-B-25","practice":["M25-35-D-34","M26-10-B-27","2026-新课标2卷-B-24"]},{"skill":6,"example":"2025-新课标1卷-D-32","practice":["M25-21-B-24","M26-32-B-27","2024-新课标2卷-D-35"]},{"skill":7,"example":"2024-全国甲卷-B-27","practice":["M25-09-C-31","M26-01-C-31","2025-新课标2卷-C-31"]}];
+ const retired=new Set([]);
+ const activePaper=code=>!retired.has(code);
+ const groupName=group=>group==='高考题'?'高考真题':group==='联考题'?'联考卷':group+' 模拟考';
  const skills=['套题','细节定位','信息整合','词义推断','推理判断','观点态度','写作目的与结构','主旨概括'];
  const pool=[],lookup=new Map(),normal=new Map();
  const key=ids=>JSON.stringify(ids);
@@ -345,7 +477,7 @@ function buildTaskModel(sets, allowBasket=false){
    const rows=ids.map(id=>lookup.get(id));
    if(!rows.length||rows.length>300||rows.some(r=>!r)||new Set(ids).size!==ids.length)
      throw Error('此题组与当前题库不匹配。');
-   const special=rows.length<=4&&rows.every(r=>r.skill===rows[0].skill)&&
+   const special=(allowBasket||rows.length<=4)&&rows.every(r=>r.skill===rows[0].skill)&&
      new Set(rows.map(r=>r.code+'#'+r.letter)).size===rows.length;
    if(!special){
      if(!allowBasket)throw Error('此题组与当前题库不匹配。');
@@ -365,7 +497,8 @@ function buildTaskModel(sets, allowBasket=false){
      });
      return {code:'basket',set:{name,parts},letters,name,skill:0};
    }
-   const skill=rows[0].skill,name=skills[skill]+'专项 · '+rows.length+' 题',parts={},letters='ABCD'.slice(0,rows.length);
+   const skill=rows[0].skill,name=skills[skill]+'专项 · '+rows.length+' 题',parts={};
+   const letters=rows.length<=4?[...'ABCD'.slice(0,rows.length)]:rows.map((_,i)=>'P'+(i+1));
    rows.forEach((r,i)=>{
      const article=sets[r.code].parts[r.letter];
      parts[letters[i]]={blocks:article.blocks,qs:[{...r.q,number:i+1}],source:r.source,original:r};
@@ -387,13 +520,24 @@ function buildTaskModel(sets, allowBasket=false){
    const uid=Array.from(crypto.getRandomValues(new Uint8Array(10)),n=>n.toString(16).padStart(2,'0')).join('');
    return decode(version+'-'+uid+'.'+ids.map(k=>lookup.get(k).index.toString(36)).join('.'));
  }
+ function practiceGroups(skill,group='all'){
+   const passages=new Map();
+   for(const row of pool){
+     if(!activePaper(row.code)||row.skill!==Number(skill)||(group!=='all'&&row.group!==group))continue;
+     const key=row.code+'/'+row.letter;
+     if(!passages.has(key))passages.set(key,[]);
+     passages.get(key).push(row);
+   }
+   return passages;
+ }
  function parseLink(query){
    if(!query.has('work')&&!query.has('tasks'))return [];
    const raw=query.get(query.has('work')?'work':'tasks').split('~');
    if(!query.has('live')||raw.length>12||(query.has('work')&&(raw.length!==1||query.has('tasks'))))throw Error('作业链接有误，请重新打开原链接。');
    return raw.map(decode);
  }
- return {skills,lessons,pool,lookup,describe,create,decode,parseLink};
+ const groups=[...new Set(pool.filter(row=>activePaper(row.code)).map(row=>row.group))].sort();
+ return {skills,lessons,pool,lookup,describe,create,decode,parseLink,practiceGroups,activePaper,groups,groupName};
 }
 
 // The browser key grants no teacher rights. Auth tokens live only in memory.
@@ -1014,7 +1158,7 @@ function resolve(ids){
  return {code:entry.code,set,letters,name:set.name+' · '+(letters==='ABCD'?'整卷':letters+' 篇')};
 }
 function expand(ids){
- const {code,set,letters,name}=resolve(ids);
+ const {code,set,letters,name,skill}=resolve(ids);
  const paper={},units={},meta={},questionPositions={};
  const sourceIndex=new Map(sets.map(([code],i)=>[code,i]));
  function add(k,t,where,canonical){units[k]=t;meta[k]={where,canonical};}
@@ -1038,20 +1182,21 @@ function expand(ids){
    q.options.forEach((o,i)=>add(stem+'.'+'ABCD'[i],o,title+' '+ 'ABCD'[i]+' 项',canonical+'.'+'ABCD'[i]));
   }
  }
- return {code,paper,units,meta,questionPositions,pattern:book.pattern,name};
+ return {code,paper,units,meta,questionPositions,pattern:book.pattern,name,skill};
 }
+const mockYears=[...new Set(sets.filter(([,t])=>t.group==='模拟题').map(([,t])=>t.year))].sort();
 const categories = [
- {id:'mock25',label:'2025 模拟考',matches:t=>t.group==='模拟题'&&t.year==='2025'},
- {id:'mock26',label:'2026 模拟考',matches:t=>t.group==='模拟题'&&t.year==='2026'},
+ ...mockYears.map(year=>({id:'mock'+year.slice(2),label:year+' 模拟考',matches:t=>t.group==='模拟题'&&t.year===year})),
  {id:'real',label:'高考真题',matches:t=>t.group==='高考题'},
  {id:'joint',label:'联考卷',matches:t=>t.group==='联考题'}
-].map(g=>({...g, papers:sets.filter(([,t])=>g.matches(t))}));
+].map(g=>({...g, papers:sets.filter(([code,t])=>g.matches(t)&&(typeof TaskBook==='undefined'||TaskBook.activePaper(code)))}));
 function picker(){
- const cards=categories.slice(0,3).filter(g=>g.papers.length).map(g=>
+ const joint=categories.find(g=>g.id==='joint');
+ const cards=categories.filter(g=>g.id!=='joint'&&g.papers.length).map(g=>
   '<button type="button" data-category="'+g.id+'" aria-pressed="false"><b>'+g.label+'</b><small>'+g.papers.length+' 套</small></button>'
  ).join('');
  return `<div class="catalog">
-  <div class="spec">先选试卷类型<button class="flat" id="changeSeries" type="button" ${categories[3].papers.length?'':'hidden'}>另选联考卷（${categories[3].papers.length} 套）</button></div>
+  <div class="spec">先选试卷类型<button class="flat" id="changeSeries" type="button" ${joint.papers.length?'':'hidden'}>另选联考卷（${joint.papers.length} 套）</button></div>
   <div class="categories" role="group" aria-label="试卷类型">${cards}</div>
   <div id="paperPick" hidden>
    <div class="series"><label for="set" id="seriesName"></label></div>
@@ -1098,7 +1243,7 @@ function wirePicker(previous){
  $('changeSeries').onclick=()=>choose('joint');
  $('find').oninput=filter;
  $('set').onchange=$('scope').onchange=update;
- if(previous?.set&&book.sets[previous.set]){
+ if(previous?.set&&book.sets[previous.set]&&(typeof TaskBook==='undefined'||TaskBook.activePaper(previous.set))){
   choose(categories.find(g=>g.matches(book.sets[previous.set])).id);
   $('set').value=previous.set;
   $('scope').value=previous.scope;
@@ -1125,7 +1270,7 @@ function downloadJSON(data,name){
 }
 
 'use strict';
-async function startReader(attempt,student,readonly,name,onLeave,entryMode){
+async function startReader(attempt,student,readonly,name,onLeave,entryMode,recoveredDraft){
 const DATA=expand(attempt.itemIds);
 const submitted=()=>attempt.status==='submitted';
 let keysForReview={};
@@ -1141,6 +1286,7 @@ await loadReview();
 const $=id=>document.getElementById(id), $$=sel=>Array.from(document.querySelectorAll(sel));
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const {paper,units,meta,questionPositions}=DATA;
+$('app').classList.toggle('online-reader',onlineBuild);
 $('app').classList.toggle('basket',Object.keys(paper).some(key=>key.startsWith('P')));
 const displayNumber=n=>questionPositions[n].number;
 const icons={
@@ -1161,6 +1307,15 @@ const ranks=new Map(keys.map((k,i)=>[k,i])),qBy=n=>bank.find(q=>q.number===Numbe
 const pattern=new RegExp(DATA.pattern,'gu');
 const tokens=Object.fromEntries(keys.map(k=>[k,Array.from(units[k].matchAll(pattern))]));
 const first=all[0], last=all.at(-1);
+const onlineExam=()=>onlineBuild&&state.mode==='exam'&&!locked();
+const suite=()=>onlineBuild&&all.join('')==='ABCD'&&!here().original;
+const lessonLock=()=>onlineExam()&&!!attempt.practice?.locked;
+const currentPiece=()=>attempt.practice?.current;
+const byPassage=()=>onlineBuild&&attempt.practice?.flow===16&&!locked();
+const restrictedNavigation=()=>byPassage()||(lessonLock()&&suite());
+const canVisit=letter=>!restrictedNavigation()||letter===currentPiece()||attempt.practice?.pieces[letter]?.status==='saved';
+const viewingSaved=()=>restrictedNavigation()&&!!currentPiece()&&state.letter!==currentPiece();
+const waitingForMode=()=>byPassage()&&state.mode==='choose'&&!viewingSaved();
 const initial={version:book.version,letter:first,mode:entryMode,sort:'source',picked:[],notes:[],evidence:{},answers:{},hints:{},active:paper[first].qs[0].number,seq:0,log:[]};
 let state=structuredClone(initial);
 let focus='',panel='text',pointer=null,armed=false,anchor=null,undo=[],redo=[],tipTimer;
@@ -1174,7 +1329,7 @@ function parse(id){
  return {k,i,j,text,letter,kind:unit[0]==='p'?'art':'que'};
 }
 // Reconstruct only known item, token and evidence positions. Remote snapshots are untrusted.
-const draft=attempt.snapshot||{};
+const draft=recoveredDraft||attempt.snapshot||{};
 if(draft.version&&draft.version!==book.version)throw Error('本记录来自另一版题包，请用对应版本复盘。');
 const validUnit=(l,u)=>typeof u==='string'&&/^\d+\.\d+$/.test(u)&&paper[l].blocks[+u.split('.')[0]]?.units[+u.split('.')[1]]!=null;
 const wordPart=id=>id.slice(0,id.indexOf('.'));
@@ -1185,15 +1340,17 @@ function protectedWord(id){
 }
 const validWord=id=>knownWord(id)&&!protectedWord(id);
 if(all.includes(draft.letter))state.letter=draft.letter;
+if(!submitted()&&all.includes(currentPiece()))state.letter=currentPiece();
 state.active=here().qs.find(q=>q.number===draft.active)?.number||here().qs[0].number;
+let studyQuestion=state.active;
 state.done=readonly||submitted();
 if(state.done)state.mode='exam';
-else if(!['lookup','exam'].includes(entryMode))throw Error('请先选择练习模式。');
-else if(entryMode==='exam')panel='quiz';
+else if(!['lookup','exam','choose'].includes(entryMode))throw Error('请先选择练习模式。');
+else if(entryMode==='exam'&&!suite())panel='quiz';
 state.sort=draft.sort==='time'?'time':'source';
 for(const l of all)for(const q of paper[l].qs){
  const n=q.number,a=draft.answers?.[n],e=draft.evidence?.[n];
- if(['A','B','C','D'].includes(a))state.answers[n]=a;
+ if(a===''||['A','B','C','D'].includes(a))state.answers[n]=a;
  if(Array.isArray(e))state.evidence[n]=[...new Set(e.filter(x=>validUnit(l,x)))];
  if(draft.hints?.[n]===true)state.hints[n]=true;
 }
@@ -1210,6 +1367,11 @@ function record(entry){
 }
 let dirty=false, pending=null, failed='', committing=false;
 let saveTimer, retryCount=0, saveError='';
+let clockOffset=Number.isFinite(attempt.serverMs)?attempt.serverMs-Date.now():0;
+function applyAttempt(saved){
+ attempt=saved;
+ if(Number.isFinite(saved.serverMs))clockOffset=saved.serverMs-Date.now();
+}
 if(onlineBuild)state.activity=Array.isArray(draft.activity)?draft.activity.filter(entry=>
  entry&&['查词','取消标记','恢复标记'].includes(entry.action)&&validWord(entry.id)&&Number.isFinite(Date.parse(entry.at))).slice(-800):[];
 if(onlineBuild){
@@ -1266,20 +1428,51 @@ function placeBatch(){
 placeBatch();narrow.addEventListener('change',placeBatch);
 function displayWords(){
  const wrap=$('wordBatch'),button=$('submitWords'),num=uniquePicks(state.picked).length,changed=changedWords();
- wrap.hidden=locked()||state.mode!=='lookup';
+ wrap.hidden=locked()||state.mode!=='lookup'||viewingSaved();
  if(wrap.hidden)return;
  const done=!!sentAt&&!changed;
  const label=postingWords?'正在提交…':done?'已提交生词':sentAt?'更新生词表':'提交全部生词';
  button.disabled=committing||!changed;
  button.classList.toggle('complete',done);
  button.innerHTML=icon(done?'check':'upload')+label+'<span>'+num+' 条</span>';
- const scope=here().source?'本次专项':all.length===1?first+' 篇':'整卷 A–D';
+ const scope=byPassage()?'本次练习':here().source?'本次专项':all.length===1?first+' 篇':'整卷 A–D';
  $('wordStatus').textContent=draftFailed&&changed?'本机暂存失败，请在离开前提交':
   done?(onlineBuild?'已在线提交':LiveStudent?LiveStudent.messageFor(attempt.id):Room.remote?'已同步给老师':'已在本机提交')+'，可继续做题':
   scope+' · '+(sentAt?'更新后替换上次词表':'一次提交，之后可继续答题');
 }
-function batchSnapshot(){
+function answerSnapshot(){
  const snapshot=structuredClone(state);
+ if(viewingSaved()){
+  snapshot.letter=currentPiece();
+  snapshot.active=studyQuestion;
+ }
+ if(restrictedNavigation()&&currentPiece()){
+  const saved=attempt.snapshot,piece=currentPiece();
+  // A restored reader may normalize old fields for display. Keep the durable
+  // values of other pieces, including cleared choices and missing legacy fields.
+  for(const field of ['answers','first','evidence','hints','lastChoices','choiceChanges']){
+   const original=saved[field]||{};
+   for(const letter of all){
+    if(letter===piece)continue;
+    for(const {number} of paper[letter].qs){
+     if(Object.hasOwn(original,number))snapshot[field][number]=structuredClone(original[number]);
+     else delete snapshot[field][number];
+    }
+   }
+  }
+  snapshot.notes=[...(saved.notes||[]).filter(id=>wordPart(id)!==piece),
+   ...state.notes.filter(id=>wordPart(id)===piece)];
+ }
+ if(onlineBuild&&!lessonLock()&&state.mode==='lookup')snapshot.wordCards=knownCards();
+ return snapshot;
+}
+function autosaveSnapshot(){
+ const snapshot={...answerSnapshot(),picked:sentWords,wordSubmittedAt:sentAt};
+ if(onlineBuild)snapshot.wordDraft=structuredClone(state.picked);
+ return snapshot;
+}
+function batchSnapshot(){
+ const snapshot=answerSnapshot();
  snapshot.picked=uniquePicks(snapshot.picked);
  if(onlineBuild)snapshot.wordDraft=snapshot.picked;
  snapshot.wordSubmittedAt=sentAt;
@@ -1301,25 +1494,26 @@ function waitForConnection(delay){
   addEventListener('online',finish,{once:true});
  });
 }
-async function commitSnapshot(action,snapshot){
- const params={id:attempt.id,token:student.token,revision:attempt.revision,snapshot};
+async function commitSnapshot(action,snapshot,option){
+ const params={id:attempt.id,token:student.token,revision:attempt.revision,snapshot,option};
  if(!onlineBuild)return call(action,params);
  let rounds=0;
  while(true){
   try{
    const saved=await call(action,params);
    failed=saveError='';
-   if(rounds&&action==='save')$('dialog').close();
+   if(rounds&&action!=='submit')$('dialog').close();
    return saved;
   }catch(error){
    if((error.status>=400&&error.status<500&&![408,429].includes(error.status))||
       ['42501','40001','P0001','22P02','22023'].includes(error.code)){
     failed=error.message;saveError=error.code||'';
-    if(rounds&&action==='save')$('dialog').close();
+    if(rounds&&action!=='submit')$('dialog').close();
     throw error;
    }
    rounds++;
-   const heading=action==='submit'?'正在确认交卷':'正在确认生词表';
+   const heading=({submit:'正在确认交卷',save:'正在确认生词表',advance:'正在确认本篇提交',
+    exam_enter:'正在进入做题模式',passage_lookup:'正在进入摘词模式',exam_timer:'正在确认计时状态'})[action];
    openDialog(heading,'<p role="status">连接未确认。系统会继续确认刚提交的内容。</p>'+
     '<div class="modalActions"><button type="button" id="reloadCloud" class="outline">重新读取云端进度</button></div>');
    $('reloadCloud').onclick=()=>{
@@ -1331,14 +1525,15 @@ async function commitSnapshot(action,snapshot){
  }
 }
 async function submitWords(){
- if(committing||locked()||!changedWords())return;
+ if(committing||locked()||onlineExam()||viewingSaved()||!changedWords())return;
+ if(onlineBuild&&!await verifyLookup())return;
  if(!state.picked.length&&!confirm('确认清空已提交的生词表？答案不受影响。'))return;
  committing=postingWords=true;
  $('app').inert=true;resetPick();displayWords();
  try{
   await flush();
   const snapshot=batchSnapshot();
-  attempt=await commitSnapshot('save',snapshot);
+  applyAttempt(await commitSnapshot('save',snapshot,byPassage()?'words':undefined));
   acceptBatch(onlineBuild?attempt.snapshot:snapshot);publish();scheduleLookup();
  }catch(e){toast('生词未确认提交，已保留标记。'+e.message)}
  finally{
@@ -1360,6 +1555,7 @@ function indicator(){
   $('storage').textContent=notice;
   $('storage').dataset.sync=failed?'wait':dirty||pending?'sending':'ok';
   $('storage').title=notice;
+  $('passageModeStatus').textContent=failed?notice:'进入做题后开始计时。';
   return;
  }
  const ordinary=typeof ReadingLive!=='undefined'&&!LiveStudent&&route==='student'&&!Room.remote;
@@ -1376,9 +1572,9 @@ async function flush(){
   while(dirty){
    dirty=false;
    try{
-    const snapshot=structuredClone({...state,picked:sentWords,wordSubmittedAt:sentAt});
-    if(onlineBuild)snapshot.wordDraft=structuredClone(state.picked);
-    attempt=await call('save',{id:attempt.id,token:student.token,revision:attempt.revision,snapshot});
+    const snapshot=autosaveSnapshot();
+    applyAttempt(await call('save',{id:attempt.id,token:student.token,revision:attempt.revision,snapshot}));
+    if(onlineBuild)OnlineStudent.stash(attempt.id,attempt.revision,dirty?autosaveSnapshot():null);
     failed=saveError='';retryCount=0;publish();
    }catch(e){
     failed=e.message;saveError=e.code||'';dirty=true;
@@ -1393,15 +1589,61 @@ async function flush(){
  return pending;
 }
 function save(){
- if(locked()||committing)return indicator();
+ if(locked()||committing||state.mode==='choose')return indicator();
  dirty=true;indicator();
  if(onlineBuild){
   if(saveError==='40001'||saveError==='42501')return;
+  OnlineStudent.stash(attempt.id,attempt.revision,autosaveSnapshot());
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>flush().catch(e=>toast(e.message)),300);
  }else flush().catch(e=>toast(e.message));
 }
 let leaving=false;
+const toClock=elapsed=>{
+ const seconds=Math.max(0,Math.floor(elapsed/1000));
+ return [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+};
+function updateClock(){
+ if($('practiceTimer').hidden)return;
+ const record=attempt.practice?.pieces[state.letter];
+ if(!record)return;
+ const readOnly=viewingSaved(), timed=attempt.practice.timing==='timed', running=record.startedMs!=null;
+ const ms=(record.elapsedMs??0)+(running?Math.max(0,Date.now()+clockOffset-record.startedMs):0);
+ $('pieceClock').textContent=readOnly?(record.timed?toClock(ms):record.untimed?'不计时':'—'):
+    timed?toClock(ms):'不计时';
+ $('clockLabel').textContent=readOnly?'本篇已提交':timed&&!running?'本篇已暂停':'本篇用时';
+ $('pauseClock').hidden=readOnly||!timed;
+ $('pauseClock').textContent=running?'暂停':'继续计时';
+ $('timedMode').disabled=readOnly||committing;
+ $('untimedMode').disabled=readOnly||committing;
+ $('timedMode').setAttribute('aria-pressed',timed);
+ $('untimedMode').setAttribute('aria-pressed',!timed);
+}
+async function practiceAction(action,option){
+ if(committing||locked()||viewingSaved())return;
+ const label=({advance:'提交本篇',exam_enter:'进入做题',passage_lookup:'进入摘词',exam_timer:'切换计时'})[action];
+ committing=true;$('app').inert=true;resetPick();
+ try{
+  if(action==='exam_enter'&&state.mode==='lookup')dirty=true;
+  await flush();
+  const snapshot={...answerSnapshot(),picked:sentWords,wordDraft:state.picked,wordSubmittedAt:sentAt};
+  applyAttempt(await commitSnapshot(action,snapshot,option));
+  state.mode=attempt.snapshot.mode;
+  if(action!=='exam_timer'){
+   state.letter=attempt.snapshot.letter||state.letter;
+   state.active=attempt.snapshot.active||here().qs[0].number;
+   studyQuestion=state.active;
+   state.log=attempt.snapshot.log;
+   undo=[];redo=[];focus='';lastWord=null;
+   history.replaceState({attemptId:attempt.id,mode:state.mode},'');
+   setMobile(state.mode==='exam'&&!suite()?'quiz':'text');
+   if(action==='advance')delete positions[state.letter];
+   render(false,true);
+   if(waitingForMode())$('passageModeTitle').focus();
+  }
+ }catch(e){toast(label+'未确认，已保留进度。'+e.message);}
+ finally{committing=false;$('app').inert=false;updateClock();indicator();scheduleLookup();}
+}
 if(onlineBuild)$('leave').setAttribute('aria-label','返回练习列表');
 $('storage').onclick=()=>{
  if(onlineBuild&&saveError==='40001'){
@@ -1418,7 +1660,13 @@ $('leave').onclick=e=>guard(e.currentTarget,async()=>{
 if(onlineBuild)window.addEventListener('online',()=>{if(dirty&&!committing)flush().catch(()=>{});});
 window.addEventListener('beforeunload',e=>{if(!leaving&&(dirty||pending||committing||(draftFailed&&changedWords()))){e.preventDefault();e.returnValue=''}});
 $('progress').querySelector('progress').max=bank.length;
-$('examName').textContent=(LiveStudent?'课堂 '+LiveStudent.display+' · ':'')+student.code+' · '+name;
+const practicePurpose=DATA.skill>0?TaskBook.skills[DATA.skill]+'专项':'';
+$('app').classList.toggle('focused-practice',Boolean(practicePurpose));
+$('practicePurpose').hidden=!practicePurpose;
+$('practicePurpose').textContent=practicePurpose;
+$('readerBrand').hidden=Boolean(practicePurpose);
+$('examName').textContent=(LiveStudent?'课堂 '+LiveStudent.display+' · ':'')+(student.displayName||student.code)+' · '+
+ (practicePurpose?bank.length+' 题 · 高考英语阅读 A–D':name);
 $('process').hidden=!readonly;
 $('process').onclick=()=>openDialog('作答过程 · '+esc(student.code),'<p>保留最近 800 步，先后顺序如下。</p><ol class="history">'+state.log.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>');
 $('screen').hidden=false;$('home').hidden=true;
@@ -1437,6 +1685,7 @@ function setMobile(next){
  $$('[data-panel]:not(#app)').forEach(b=>b.setAttribute('aria-pressed',b.dataset.panel===next));
 }
 function hint(){
+ if(viewingSaved()){$('hint').textContent='已提交篇只读，可返回当前篇。';$('range').hidden=true;return;}
  $('hint').textContent=armed?(anchor?'再点同一句或同一选项中的末词':'先点短语的首词，再点末词'):
  state.mode==='lookup'?'点词查中文，拖选查短语。再点可取消。':
  state.done?'点题号回看证据。浅绿色为命中，浅黄色为漏勾。':'点字母作答，点题号选题，勾句取证。点词可圈画关键词。';
@@ -1445,25 +1694,56 @@ function hint(){
 }
 function resetPick(){clearTimeout(tipTimer);$('toast').hidden=true;anchor=null;armed=false;pointer=null;$$('.preview').forEach(e=>e.classList.remove('preview'));hint()}
 function top(wordsOnly=false){
- $('app').dataset.mode=state.mode;
+ const saved=viewingSaved(),waiting=waitingForMode();
+ $('app').dataset.mode=saved?'exam':state.mode;
+ const wholePaperExam=suite()&&(state.mode==='exam'||saved);
+ const timedWorkspace=(wholePaperExam&&lessonLock())||(byPassage()&&(onlineExam()||saved));
+ $('app').classList.toggle('timed-practice',timedWorkspace);
+ $('app').classList.toggle('saved-piece',saved);
+ $('modes').hidden=wholePaperExam||lessonLock()||waiting;
+ $('practiceTimer').hidden=!timedWorkspace||!attempt.practice?.pieces[state.letter];
+ $('practiceLock').hidden=!timedWorkspace||saved;
+ $('practiceSubmit').hidden=!timedWorkspace||saved;
+ $('practiceSubmit').classList.toggle('main',state.letter===last);
+ $('leave').hidden=timedWorkspace;
+ $('submit').hidden=timedWorkspace||waiting;
+ $('export').hidden=onlineExam()||saved||waiting;
+ $('modeButton').hidden=lessonLock()||saved;
+ $('switch').hidden=lessonLock()||saved;
+ $('clear').hidden=onlineExam()||saved;
+ $('passageMode').hidden=!waiting;
+ $('app').querySelector('main').hidden=waiting;
+ $('app').querySelector('footer').hidden=waiting;
+ $('mobile').classList.toggle('choosing',waiting);
+ $('nav').classList.toggle('choosing',waiting);
+ if(waiting){
+  const position=questionPositions[here().qs[0].number];
+  $('passageModeTitle').textContent=position.letter+' 篇怎么开始？';
+  $('passageModeSource').textContent=position.name+' · '+here().qs.length+' 题';
+ }
  $$('#modes button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===state.mode));
  $('passages').innerHTML=all.map(l=>{
   const qs=paper[l].qs, n=qs.filter(q=>state.answers[q.number]).length;
   const original=questionPositions[qs[0].number];
   const title=paper[l].originalPositions?paper[l].source:paper[l].original?original.source:original.letter+' 篇';
   const caption=paper[l].originalPositions&&qs.length>1?original.letter+original.number+' 等':paper[l].original?original.letter+original.number:original.letter;
-  return '<button data-jump="'+l+'" aria-current="'+(l===state.letter)+'" aria-label="'+esc(title)+'，已答 '+n+' 题，共 '+qs.length+' 题"><b>'+esc(caption)+'</b>'+n+'/'+qs.length+'</button>';
+  return '<button data-jump="'+l+'" '+(canVisit(l)?'':'disabled ')+'aria-current="'+(l===state.letter)+'" aria-label="'+esc(title)+'，已答 '+n+' 题，共 '+qs.length+' 题"><b>'+esc(caption)+'</b>'+n+'/'+qs.length+'</button>';
  }).join('');
  const n=Object.values(state.answers).filter(Boolean).length;
  $('submit').textContent=readonly?'答题卡':state.done?'看报告':'交卷';
- $('undo').disabled=!undo.length||locked();
- $('redo').disabled=!redo.length||locked();
+ $('undo').disabled=!undo.length||locked()||viewingSaved();
+ $('redo').disabled=!redo.length||locked()||viewingSaved();
  $('progress').querySelector('progress').value=n;
  $('progress').querySelector('b').textContent='已答 '+n+' / '+bank.length;
  $('passageName').textContent=here().source||'Passage '+state.letter;
  updateQuestionPosition();
- $('modeButton').innerHTML=state.mode==='lookup'? (state.done?'返回复盘':'切换到做题模式')+icon('arrow'):icon('search')+(state.done?'查看生词':'切换到摘词模式');
- $('next').innerHTML=(state.letter===last?(state.done?'查看答题卡':'检查答题卡'):'下一篇')+icon('arrow');
+ $('modeButton').innerHTML=state.mode==='lookup'? (state.done?'返回复盘':byPassage()?'开始做题':'切换到做题模式')+icon('arrow'):icon('search')+(state.done?'查看生词':'切换到摘词模式');
+ $('next').hidden=!saved&&(waiting||byPassage()&&state.mode==='lookup'||timedWorkspace&&state.letter===last);
+ const next=timedWorkspace?(saved?'返回当前篇':'继续下一题'):(state.letter===last?
+  state.done&&onlineBuild&&!attempt.assignmentId&&here().original?.skill?'继续同考点':state.done?'查看答题卡':'检查答题卡':'下一篇');
+ $('next').classList.toggle('main',timedWorkspace);
+ $('next').innerHTML=next+icon('arrow');
+ updateClock();
  hint();if(initialized&&!wordsOnly)save();else indicator();setMobile(panel);
 }
 function renderText(k){
@@ -1476,7 +1756,7 @@ function renderText(k){
  return html+esc(units[k].slice(last));
 }
 function evidenceBox(u){
- return state.mode==='lookup'?'':'<button class="check" data-unit="'+u+'" aria-label="为第 '+displayNumber(state.active)+' 题勾选证据 '+u+'" '+(state.done?'disabled':'')+'></button>';
+ return state.mode==='lookup'?'':'<button class="check" data-unit="'+u+'" aria-label="为第 '+displayNumber(state.active)+' 题勾选证据 '+u+'" '+(state.done||viewingSaved()?'disabled':'')+'></button>';
 }
 function drawArticle(){
  const blocks=here().blocks;
@@ -1503,7 +1783,7 @@ function drawQuestions(){
  const selected=new Map(here().qs.map(q=>[displayNumber(q.number),q]));
  $('questions').innerHTML=position.numbers.map(number=>{
   const q=selected.get(number);
-  if(!q)return '<div class="neighbor" aria-label="原卷第 '+number+' 题，未选入本练习"><span>'+number+'.</span><span class="neighbor-box" aria-hidden="true"></span></div>';
+  if(!q)return '<div class="neighbor" lang="en"><span class="qno">'+number+'.</span><span class="neighbor-box" aria-hidden="true"></span></div>';
   const n=q.number,k=state.letter+'.q'+n;
   return '<div class="q" data-number="'+n+'" data-original-number="'+number+'" lang="en">'+
    '<div class="stem"><button class="qno" aria-label="选中第 '+number+' 题" data-q="'+n+'">'+number+'.</button><div>'+renderText(k)+'</div></div>'+
@@ -1513,7 +1793,7 @@ function drawQuestions(){
 }
 function paintPractice(){
  updateQuestionPosition();
- $('readingHint').hidden=state.mode!=='exam'||locked()||Boolean(LiveStudent)||Room.remote;
+ $('readingHint').hidden=state.mode!=='exam'||locked()||viewingSaved()||Boolean(LiveStudent)||Room.remote;
  const n=state.active, ev=state.evidence[n]||[],q=qBy(n);
  const ref=state.done?closestEvidence(keysForReview[q.id]?.accepted||[],ev):[];
  $$('.q').forEach(el=>{
@@ -1530,7 +1810,7 @@ function paintPractice(){
  });
  $$('.bubble').forEach(btn=>{
   const {a,n}=btn.dataset,key=keysForReview[qBy(n).id],ok=key?.answer===a,selected=state.answers[n]===a;
-  btn.disabled=state.done||state.mode==='lookup';btn.setAttribute('aria-pressed',selected);
+  btn.disabled=state.done||state.mode==='lookup'||viewingSaved();btn.setAttribute('aria-pressed',selected);
   btn.parentNode.classList.toggle('selected',selected);
   btn.parentNode.classList.toggle('correct',state.done&&ok);
   btn.parentNode.classList.toggle('wrong',state.done&&!!key&&selected&&!ok);
@@ -1564,25 +1844,33 @@ function render(restore=true,wordsOnly=false){
  a.scrollTop=x;q.scrollTop=y;$('tableWrap').scrollTop=z;
 }
 function jump(l){
- if(l===state.letter)return;
+ if(l===state.letter||!paper[l])return;
+ if(!canVisit(l))return;
+ if(restrictedNavigation()&&!viewingSaved())studyQuestion=state.active;
  positions[state.letter]=[$('article').scrollTop,$('questions').scrollTop,$('tableWrap').scrollTop];
  if((onlineBuild||LiveStudent)&&!locked()&&state.letter!==l)record('切换到 '+questionPositions[paper[l].qs[0].number].source);
- state.letter=l;state.active=here().qs[0].number;focus='';resetPick();setMobile('text');render(false);
+ state.letter=l;state.active=restrictedNavigation()&&l===currentPiece()?studyQuestion:here().qs[0].number;
+ focus='';lastWord=null;resetPick();setMobile('text');render(false);
 }
 function mode(m){
+ if(viewingSaved()||waitingForMode())return;
+ if(lessonLock()&&m==='lookup')return;
+ if(onlineBuild&&!locked()&&m==='exam'&&state.mode==='lookup')return practiceAction('exam_enter');
  if((onlineBuild||LiveStudent)&&!locked()&&state.mode!==m)record(m==='exam'?'进入做题模式':'进入摘词模式');
  resetPick();focus='';lastWord=null;state.mode=m;
  if(!locked())history.replaceState({attemptId:attempt.id,mode:m},'');
  setMobile(m==='exam'?'quiz':'text');render();
 }
 const meanings=new Map();
+const disclosed=new Set();
 const cacheKey='reading-context:'+ContextGloss.version;
 const service=(onlineBuild?OnlineStudent:null)||LiveStudent||LookupPractice||(
  typeof ReadingLive!=='undefined'&&location.protocol!=='file:'&&window.READING_CLASSROOM_CONFIG?.contextLookup===true
   ? {lookup:(action,items)=>ReadingLive.request('context:'+action,null,{items})}
   : null
 );
-let timer, running=false, stopped=false, onlineAttempt=0, nextRequest=0;
+let timer, running=false, stopped=false, onlineAttempt=0, nextRequest=0, lookupObsolete=false;
+const lookupClosed=()=>onlineExam()||viewingSaved()||waitingForMode()||(onlineBuild&&locked()&&attempt.snapshot?.mode!=='lookup');
 try{
  const cached=JSON.parse(localStorage.getItem(cacheKey)||'[]');
  if(Array.isArray(cached))for(const [spec,value] of cached.slice(-1000)){
@@ -1594,9 +1882,50 @@ function lookupSpec(id){
  const {k,i,j}=parse(id);
  return ContextGloss.publicSpec(meta[k].canonical,i,j);
 }
+function localDefinition(id){
+ const {k,i,j}=parse(id);
+ return ContextGloss.resolved(meanings,meta[k].canonical,i,j,tokens[k].length);
+}
 function definition(id){
- const {k,i,j}=parse(id),u=meta[k].canonical,count=tokens[k].length;
- return ContextGloss.resolved(meanings,u,i,j,count);
+ if(onlineBuild){
+  const {k}=parse(id);
+  const stored=ContextGloss.online(attempt.snapshot?.wordCards?.[id],lookupSpec(id),tokens[k].length);
+  if(onlineExam()||viewingSaved())return stored?{...stored,info:'已查词'}:null;
+  if(lookupClosed()||lookupObsolete||!disclosed.has(id))return stored;
+  if(stored){
+   const resolved=localDefinition(id);
+   return resolved&&resolved.positions.length>=stored.positions.length?resolved:stored;
+  }
+ }
+ return localDefinition(id);
+}
+function staleLookup(error){
+ if(!['42501','40001'].includes(error.code))return false;
+ lookupObsolete=true;failed=error.message;saveError='40001';
+ if($('dialog').open)$('dialog').close();
+ toast('练习状态已更新，请重新打开当前试次。');
+ indicator();
+ return true;
+}
+async function verifyLookup(quiet=false){
+ if(lookupClosed()||committing||lookupObsolete||stopped)return false;
+ try{
+  // Recheck the actual attempt before showing a cache hit or a delayed lookup response.
+  const piece=state.letter;
+  await service.lookup('get',[],attempt.id,piece);
+  return piece===state.letter&&!lookupClosed()&&!committing&&!lookupObsolete&&!stopped;
+ }catch(error){
+  if(!staleLookup(error)&&!quiet)toast('暂时无法确认摘词状态，联网后可再试。');
+  return false;
+ }
+}
+function knownCards(){
+ const cards={};
+ for(const {id} of [...sentWords,...state.picked]){
+  const card=validWord(id)&&definition(id);
+  if(card)cards[id]=[card.lemma,card.pos,card.meaning,card.positions];
+ }
+ return cards;
 }
 function entry(id){
  const {i,j,text}=parse(id);
@@ -1605,17 +1934,18 @@ function entry(id){
 function requested(){
  const picks=new Map();
  for(const {id} of [...state.picked,...sentWords]){
+  if(byPassage()&&wordPart(id)!==currentPiece())continue;
   if(validWord(id)&&!definition(id))picks.set(lookupSpec(id),id);
  }
  return picks;
 }
 function scheduleLookup(delay=130){
- if(!service||readonly||stopped)return;
+ if(!service||readonly||stopped||lookupClosed()||lookupObsolete)return;
  clearTimeout(timer);
  timer=setTimeout(refreshLookups,delay);
 }
 async function refreshLookups(){
- if(running||stopped||!service||readonly)return;
+ if(running||stopped||!service||readonly||lookupClosed()||lookupObsolete)return;
  const requests=requested();
  const status=$('lookupState');
  status.hidden=!requests.size;
@@ -1625,32 +1955,41 @@ async function refreshLookups(){
   return;
  }
  const pending=[...requests];
+ const piece=state.letter;
  const from=nextRequest%pending.length,length=Math.min(pending.length,40);
  const picked=new Map([...pending.slice(from),...pending.slice(0,from)].slice(0,length));
  nextRequest=from+length;
- const items=[...picked.keys()];
+ const items=[...picked].filter(([,id])=>!onlineBuild||!localDefinition(id)).map(([spec])=>spec);
  let changed=false, delay=4500;
  running=true;
  try{
   // A submitted list keeps its positions and can finish deferred lookups.
-  const result=await service.lookup('queue',items);
+  const result=items.length?await service.lookup('queue',items,attempt.id,piece):{ready:true,entries:{}};
+  if(piece!==state.letter||lookupClosed()||committing)return;
+  if(onlineBuild&&!await verifyLookup(true)){
+   if(!lookupObsolete)scheduleLookup(4500);
+   return;
+  }
+  if(lookupClosed()||committing)return;
   const current=new Set([...state.picked,...sentWords].map(({id})=>lookupSpec(id)));
   for(const [spec,id] of picked){
    const raw=result.entries?.[spec];
    if(!current.has(spec))continue;
-   if(ContextGloss.remember(meanings,raw,spec,tokens[parse(id).k].length))changed=true;
+   if(onlineBuild)disclosed.add(id);
+   if(ContextGloss.remember(meanings,raw,spec,tokens[parse(id).k].length)||definition(id))changed=true;
   }
   status.textContent=result.ready?'正在查语境义，可继续做题':'待查询 · 服务恢复后自动重试';
   if(!result.ready)delay=24000;
   onlineAttempt=0;
- }catch{
+ }catch(error){
+  if(onlineBuild&&staleLookup(error))return;
   onlineAttempt=Math.min(onlineAttempt+1,5);
   delay=Math.min(60000,2500*2**onlineAttempt);
   status.textContent='待查询 · 自动重试';
  }finally{
   running=false;
  }
- if(stopped)return;
+ if(stopped||lookupClosed()||committing||lookupObsolete)return;
  if(changed){
   try{localStorage.setItem(cacheKey,JSON.stringify([...meanings].slice(-1000)))}catch{}
   const grouped=uniquePicks(state.picked);
@@ -1658,6 +1997,7 @@ async function refreshLookups(){
    if(focus&&!grouped.some(x=>x.id===focus))focus=grouped.find(x=>sameTerm(x.id,focus))?.id||'';
    state.picked=grouped;storeWords();
   }
+  if(onlineBuild)save();
   markWords();renderTable();indicator();
   if($('reportWords'))$('reportWords').innerHTML=reviewVocabulary();
   if(focus&&state.mode==='lookup'&&state.picked.some(w=>w.id===focus)&&
@@ -1711,12 +2051,11 @@ function renderTable(reveal=false){
  $('count').textContent=rows.length;$('mobileCount').textContent=rows.length;$('sort').value=state.sort;
  $('clear').disabled=!rows.length||locked();$('rows').innerHTML=rows.map(r=>rowHtml(r)).join('');
  $('empty').hidden=!!rows.length;
- if(!rows.length){
-  $('empty').innerHTML=littleBook+'<h3>'+(locked()?'本篇没有记录生词':'把生词留在手边')+'</h3><p>'+(locked()?'可切换到其他篇目。':'点单词查中文，拖选查短语。<br>标记完再统一提交。')+'</p>';
- }
+ if(!rows.length)$('empty').innerHTML=littleBook+(onlineExam() ? '<h3>本篇暂无摘词</h3>' :
+  '<h3>'+(locked()?'本篇没有记录生词':'把生词留在手边')+'</h3><p>'+(locked()?'可切换到其他篇目。':'点单词查中文，拖选查短语。<br>标记完再统一提交。')+'</p>');
  if(r){
   $('detail').innerHTML='<div class="actions"><span>'+esc(r.info)+' · '+esc(r.position)+'</span><button class="link" data-act="locate">定位</button>'+
-    (locked()?'':'<button class="link" data-act="remove">移除</button>')+'</div><p lang="en">'+esc(r.context)+'</p>';
+    (locked()||onlineExam()?'':'<button class="link" data-act="remove">移除</button>')+'</div><p lang="en">'+esc(r.context)+'</p>';
  }else $('detail').textContent=rows.length?'点表格中的词可回到原句。':'';
  if(reveal&&r){
   const box=$('tableWrap'),el=box.querySelector('tr.pick');
@@ -1733,11 +2072,17 @@ function announce(id){
  const {lemma,pos,meaning}=entry(id);
  toast(lemma+' · '+pos+'　'+meaning);
 }
-function selectWord(k,i,j=i){
+async function selectWord(k,i,j=i){
+ if(onlineExam()||committing||viewingSaved()||waitingForMode())return;
  if(Math.abs(j-i)>=9)return toast('请在同一句中选取最多 9 个词。');
  const id=phraseId(k,i,j);
  if(protectedWord(id))return toast('本题考查该词义，请根据上下文判断。');
  if(locked())return announce(id);
+ if(onlineBuild){
+  const letter=state.letter;
+  if(!await verifyLookup()||letter!==state.letter||locked())return;
+  disclosed.add(id);
+ }
  if(armed)resetPick();
  const current=entry(id).positions;
  const hits=state.picked.filter(e=>parse(e.id).k===k&&entry(e.id).positions.some(n=>current.includes(n)));
@@ -1752,6 +2097,7 @@ function selectWord(k,i,j=i){
  if(!cancel)announce(id);else toast('已取消标记');
 }
 function noteWord(el,extend){
+ if(viewingSaved())return;
  if(state.done){toast('交卷后可切到摘词模式查看生词。');return}
  const current=wordPoint(el),previous=lastWord;
  lastWord=current;
@@ -1802,7 +2148,7 @@ document.addEventListener('pointerup',e=>{
  selectWord(p.k,p.i,b.i);
 });
 function useWord(el,e){
- if(e.detail&&performance.now()<skipUntil)return;
+ if(viewingSaved()||waitingForMode()||e.detail&&performance.now()<skipUntil)return;
  if(state.mode==='exam')return noteWord(el,e.shiftKey);
  const p=wordPoint(el);
  if(armed&&!anchor){anchor=p;highlightRange(p,p);hint();if(innerWidth<=900)toast('请点短语的末词。');return}
@@ -1827,28 +2173,35 @@ function reviewVocabulary(){
   rows.map(w=>'<li>'+esc(w.position)+'　<b lang="en">'+esc(w.lemma)+'</b>　'+esc(w.pos)+'　'+esc(w.meaning)+'</li>').join('')+
   '</ol>';
 }
+function cardHeading(letter){
+ const title=esc(paper[letter].source||letter+' 篇');
+ return title.replace(/(?:[A-D] 篇|第 \d+ 题)(?=$| · )/g,part=>'<span>'+part+'</span>');
+}
 function showPaper(){
+ if(viewingSaved()||waitingForMode())return toast('请返回当前篇交卷。');
  const n=bank.filter(q=>state.answers[q.number]).length,graded=bank.every(q=>keysForReview[q.id]);
  const hit=bank.filter(q=>keysForReview[q.id]&&state.answers[q.number]===keysForReview[q.id].answer).length;
- const rows=all.map(l=>'<div class="jump"><b>'+esc(paper[l].source||l+' 篇')+'</b>'+paper[l].qs.map(q=>{
+ const rows=all.map(l=>'<div class="jump"><b class="jump-title">'+cardHeading(l)+'</b><div class="jump-questions">'+paper[l].qs.map(q=>{
   const a=state.answers[q.number];
-  return '<button data-go="'+q.number+'" class="'+(a?graded&&a!==keysForReview[q.id].answer?'bad':'ok':'')+'">'+displayNumber(q.number)+' '+(a||'–')+'</button>';
- }).join('')+'</div>').join('');
+  return '<button data-go="'+q.number+'" '+(canVisit(l)?'':'disabled ')+'class="'+(a?graded&&a!==keysForReview[q.id].answer?'bad':'ok':'')+'">'+displayNumber(q.number)+' '+(a||'–')+'</button>';
+ }).join('')+'</div></div>').join('');
  const desc=graded?'<div class="summary"><div>答对<b>'+hit+'</b></div><div>答错<b>'+(n-hit)+'</b></div><div>留空<b>'+(bank.length-n)+'</b></div></div><p>已答正确率 '+(n?Math.round(hit*100/n)+'%':'—')+'，留空不扣分。</p>':
  '<p>已答 '+n+' / '+bank.length+' 题，留空 '+(bank.length-n)+' 题。'+(submitted()?(onlineBuild?'答卷已在线保存。':LiveStudent?'老师可在教师入口查看评分和解析。':'暂无评分资料。'):readonly?'学生尚未交卷。':'交卷后将锁定本次答案、取证和生词表。')+'</p>';
  const wordNote=changedWords()?'<p>交卷时将一并提交最新的生词表（'+state.picked.length+' 条）。</p>':
   sentAt&&!state.done?'<p>已提交生词 '+state.picked.length+' 条</p>':'';
  const wordList=state.done&&state.picked.length?'<details class="allWords" id="reportWords">'+reviewVocabulary()+'</details>':'';
- openDialog(submitted()?'交卷报告':readonly?'作答进度':'检查答题卡',desc+rows+wordNote+wordList+'<p>点击题号返回相应题目。'+(LiveStudent?'<span id="liveReceipt">'+esc(LiveStudent.messageFor(attempt.id))+'</span>':onlineBuild||Room.remote?'':'本机试用，未上传。')+'</p><div class="modalActions">'+(state.done?action('receipt','下载答卷')+action('close','返回复盘','main'):action('close','返回修改')+action('commit','确认交卷','main'))+'</div>');
+ const remainder=restrictedNavigation()?all.slice(all.indexOf(currentPiece())+1).filter(l=>!attempt.practice?.pieces[l]):[];
+ const unreached=remainder.length?'<p>未开始 '+remainder.join('、')+' 篇。可确认交卷，未答题计入留空。</p>':'';
+ openDialog(submitted()?'交卷报告':readonly?'作答进度':lessonLock()&&suite()?'确认交卷':'检查答题卡',desc+unreached+rows+wordNote+wordList+'<p>点击题号返回相应题目。'+(LiveStudent?'<span id="liveReceipt">'+esc(LiveStudent.messageFor(attempt.id))+'</span>':onlineBuild||Room.remote?'':'本机试用，未上传。')+'</p><div class="modalActions">'+(state.done?action('receipt','下载答卷')+action('close','返回复盘','main'):action('close',lessonLock()&&suite()?'返回做题':'返回修改')+action('commit','确认交卷','main'))+'</div>');
 }
 async function commitPaper(){
- if(committing||locked())return;
+ if(committing||locked()||viewingSaved()||waitingForMode())return;
  committing=true;
  try{
   $('dialog').querySelectorAll('button').forEach(b=>b.disabled=true);
   await flush();
   const snapshot=batchSnapshot();snapshot.done=true;
-  attempt=await commitSnapshot('submit',snapshot);
+  applyAttempt(await commitSnapshot('submit',snapshot));
   acceptBatch(onlineBuild?attempt.snapshot:snapshot);publish();state.done=true;undo=[];redo=[];scheduleLookup();
   await loadReview();
   mode('exam');showPaper();
@@ -1858,7 +2211,9 @@ async function commitPaper(){
  }
  finally{committing=false;$('dialog').querySelectorAll('button').forEach(b=>b.disabled=false);indicator()}
 }
-function showExport(){
+async function showExport(){
+ if(onlineExam())return;
+ if(onlineBuild&&!locked()&&!await verifyLookup())return;
  const n=sorted().length,m=uniquePicks(state.picked).length;
  if(!m)return toast('先点选一个单词或短语，再导出词表。');
  openDialog('导出生词表','<p>保留当前排序。词表只含原形、词性和中文释义。JSON 另存原句与位置，便于复习时定位。</p>'+
@@ -1875,6 +2230,8 @@ function printView(title,rows){
  '<table class="terms"><colgroup><col><col><col></colgroup><thead><tr><th>单词 / 短语原形</th><th>词性</th><th>中文释义</th></tr></thead><tbody>'+rows.map(r=>rowHtml(r,true)).join('')+'</tbody></table>';
 }
 async function exportList(format){
+ if(onlineExam())return;
+ if(onlineBuild&&!locked()&&!await verifyLookup())return;
  const scope=document.querySelector('input[name=scope]:checked').value,
    title=DATA.name+' · '+(scope==='all'?'全部':questionPositions[state.active].letter+' 篇')+'生词表',
    list=sorted(scope),rows=list.map(rowInfo);
@@ -1887,8 +2244,10 @@ async function exportList(format){
  const cell=s=>String(s).replaceAll('|','\\|').replaceAll('\n',' ');
  download('# '+title+'\n\n| 单词 / 短语原形 | 词性 | 中文释义 |\n|---|---|---|\n'+rows.map(r=>'| '+[r.lemma,r.pos,r.meaning].map(cell).join(' | ')+' |').join('\n')+'\n','text/markdown;charset=utf-8',title+'.md');
 }
-function restoreEdit(from,to,action){
- if(locked()||!from.length)return;
+async function restoreEdit(from,to,action){
+ if(locked()||viewingSaved()||!from.length)return;
+ const target=from.at(-1);
+ if(onlineBuild&&target.wordsOnly&&(!await verifyLookup()||from.at(-1)!==target))return;
  const {mode,sort,log,first,hints,activity,picked,choiceChanges,lastChoices}=state,{previous,wordsOnly}=from.pop();
  to.push({previous:structuredClone({...state,log:[]}),wordsOnly});
  state={...previous,mode,sort,log,first,hints};
@@ -1903,6 +2262,7 @@ function command(name){
 
  case 'remove':{const {k,i,j}=parse(focus);return selectWord(k,i,j)}
  case 'clear': {
+  if(onlineExam()||viewingSaved()||waitingForMode())return;
   $('dialog').close();checkpoint(true);
   const previous=state.picked;
   state.picked=state.picked.filter(x=>wordPart(x.id)!==state.letter);
@@ -1925,7 +2285,11 @@ document.addEventListener('click',e=>{
  if(d.jump)return jump(d.jump);
  if(d.act)return command(d.act);
  if(d.go){
-  $('dialog').close();jump(all.find(l=>paper[l].qs.some(q=>q.number===+d.go)));state.active=+d.go;mode('exam');
+  const letter=all.find(l=>paper[l].qs.some(q=>q.number===+d.go));
+  if(!canVisit(letter))return;
+  $('dialog').close();jump(letter);state.active=+d.go;
+  if(byPassage()){paintPractice();save();}
+  else mode('exam');
   document.querySelector('[data-number="'+d.go+'"]').scrollIntoView({block:'nearest'});return;
  }
  if(d.sample){
@@ -1936,7 +2300,7 @@ document.addEventListener('click',e=>{
   if(state.mode!=='exam')return toast('切换到做题模式后，点字母作答。');
   state.active=+d.q;paintPractice();save();return;
  }
- if(d.a&&state.mode==='exam'&&!state.done){
+ if(d.a&&state.mode==='exam'&&!state.done&&!viewingSaved()){
   checkpoint();state.active=+d.n;
   const prior=state.answers[d.n]||'';
   const previous=state.lastChoices?.[d.n]||prior||state.first[d.n]||'';
@@ -1951,22 +2315,39 @@ document.addEventListener('click',e=>{
    '改选 '+previous+' → '+choice:choice));
   paintPractice();top();return;
  }
- if(d.unit&&state.mode==='exam'&&!state.done){
+ if(d.unit&&state.mode==='exam'&&!state.done&&!viewingSaved()){
   checkpoint();toggle(state.evidence[state.active]??=[],d.unit);record(questionPositions[state.active].source+' · '+(state.evidence[state.active].includes(d.unit)?'勾选':'取消')+'证据 '+d.unit);paintPractice();top();return;
  }
  switch(button.id){
  case 'undo':return restoreEdit(undo,redo,'撤销');
  case 'redo':return restoreEdit(redo,undo,'恢复');
  case 'modeButton':return mode(state.mode==='lookup'?'exam':'lookup');
- case 'next':return state.letter===last?showPaper():jump(all[all.indexOf(state.letter)+1]);
+ case 'pieceLookup':if(waitingForMode())return practiceAction('passage_lookup');return;
+ case 'pieceExam':if(waitingForMode())return practiceAction('exam_enter');return;
+ case 'next':
+  if(viewingSaved())return jump(currentPiece());
+  if(waitingForMode())return;
+  if(byPassage()||lessonLock()&&suite())return practiceAction('advance');
+  if(state.letter===last&&state.done&&onlineBuild&&!attempt.assignmentId&&here().original?.skill){
+   leaving=true;
+   const target=new URL(urlBase);
+   target.hash=new URLSearchParams({lesson:String(here().original.skill)});
+   return go(target.href);
+  }
+  return state.letter===last?showPaper():jump(all[all.indexOf(state.letter)+1]);
+ case 'pauseClock':return practiceAction('exam_timer',attempt.practice?.pieces[state.letter]?.startedMs==null?'resume':'pause');
+ case 'timedMode':if(attempt.practice?.timing!=='timed')return practiceAction('exam_timer','timed');return;
+ case 'untimedMode':if(attempt.practice?.timing!=='untimed')return practiceAction('exam_timer','untimed');return;
  case 'range':if(armed)resetPick();else{armed=true;hint();if(innerWidth<=900)toast('依次点短语的首词和末词。')}return;
  case 'submitWords':return submitWords();
  case 'readingHint':
+  if(locked()||viewingSaved())return;
   if(!state.hints[state.active]){
    state.hints[state.active]=true;record(questionPositions[state.active].source+' · 已看解题提示');save();
   }
   return openDialog('解题提示','<p>先确认本题在原篇的位置。圈出题干问的对象和条件，回到原文勾出能支持答案的句子，再逐项核对范围、因果和否定。</p><div class="modalActions">'+action('close','返回做题','main')+'</div>');
  case 'submit':return showPaper();
+ case 'practiceSubmit':return showPaper();
  case 'close':return $('dialog').close();
  case 'clear':return confirmClear();
  case 'export':return showExport();
@@ -1986,6 +2367,13 @@ if(LiveStudent)LiveStudent.watch(attempt.id,msg=>{
   indicator();if($('liveReceipt'))$('liveReceipt').textContent=msg;
 });
 render();initialized=true;
+if(onlineBuild&&(suite()||byPassage())){
+ let clockTicker=setInterval(updateClock,250);
+ window.addEventListener('pagehide',()=>clearInterval(clockTicker));
+ window.addEventListener('pageshow',e=>{
+  if(e.persisted){updateClock();clockTicker=setInterval(updateClock,250);}
+ });
+}
 scheduleLookup();
 if((onlineBuild||LiveStudent)&&!locked())save();
 else if(LiveStudent&&submitted()&&LiveStudent.needsFinal(attempt.id))publish();
@@ -2010,14 +2398,16 @@ function modePicker(){
     <span class="modeIcon"><svg aria-hidden="true" viewBox="0 0 28 28"><path d="M5 18 18 5a2.8 2.8 0 0 1 4 4L9 22l-5 1zM16 7l4 4M14 23h10"/></svg></span>
     <span><b id="pickExam">做题模式</b><small id="examPurpose">阅读答题，标出原文依据。</small></span>${arrow}
    </button>
-   <small class="modeHelp">进入后可随时切换，生词和答案都会保留。</small>
+   <small class="modeHelp" id="modeHelp">进入后可随时切换，生词和答案都会保留。</small>
   </form>
  </dialog>`;
 }
-function chooseMode({code,name},count){
+function chooseMode({name},count,passage=null){
  const dialog=$('modeChoice');
- $('modePaper').textContent=name+(name.endsWith(' · '+count+' 题')?'':' · '+count+' 题');
- $('wordPurpose').textContent='点词立即查中文，未命中时等待语境补查。标记后一次提交。';
+ $('modeTitle').textContent=passage?passage.label+'怎么开始？':'选择练习模式';
+ $('modePaper').textContent=passage?passage.source+' · '+passage.count+' 题':name+(name.endsWith(' · '+count+' 题')?'':' · '+count+' 题');
+ $('wordPurpose').textContent=passage?'先查本篇生词，再开始做题。':'点词立即查中文，未命中时等待语境补查。标记后一次提交。';
+ $('modeHelp').textContent=passage?'新篇重新选择，进入做题才开始计时。':'进入后可随时切换，生词和答案都会保留。';
  dialog.returnValue='';
  return new Promise(resolve=>{
   dialog.onclose=()=>resolve(dialog.returnValue);
@@ -2229,8 +2619,12 @@ const OnlineStudent = (() => {
   const fragment = new URLSearchParams(location.hash.slice(1));
   const storageKey = 'reading:online:session:' + location.pathname.replace(/[^/]*$/, '');
   const personalKey = storageKey + ':personal';
+  const classroomDeviceKey = storageKey + ':classroom-identity';
+  const freeHandoffKey = storageKey + ':free-handoff';
   const uncertain = new Map();
   const codeRE = /^[A-Z0-9_-]{1,24}$/;
+  const sessionKinds = ['person','seat','task','free'];
+  const classroomName=student=>student.name&&/^R[A-F0-9]{20}$/.test(student.code)?student.name:'';
   let access;
   const service = (action, params = {}) => ReadingLive.request('online:' + action, null, params);
   function request(action, params = {}) {
@@ -2239,10 +2633,10 @@ const OnlineStudent = (() => {
   function token() {
     return Array.from(crypto.getRandomValues(new Uint8Array(32)), n => n.toString(16).padStart(2, '0')).join('');
   }
-  function stored(key) {
+  function stored(key, storage = sessionStorage) {
     try {
-      const value = JSON.parse(sessionStorage.getItem(key));
-      if (['person','seat','task'].includes(value?.kind) && ReadingLive.valid(value.token)) return value;
+      const value = JSON.parse(storage.getItem(key));
+      if (sessionKinds.includes(value?.kind) && ReadingLive.valid(value.token)) return value;
     } catch {}
     return null;
   }
@@ -2297,20 +2691,11 @@ const OnlineStudent = (() => {
     return code;
   }
   const details = '老师可看到你的查词、每道题的选择和修改、勾选的原文依据及交卷。';
-  function publicEntry(prefill = '', explanation = '', lesson = '') {
-    entry('在线自主练习', '<p>输入姓名缩写。练习在线保存。</p>' + aliasField(prefill),
-      submitButton('开始练习')+'<button type="button" class="outline wide" id="openInvite">打开老师发来的链接</button>');
-    $('openInvite').onclick=joinByURL;
+  function publicEntry(explanation = '', lesson = '') {
+    entry('自由练习', '<p>请先打开老师发来的链接。练习记录会同步给老师。</p>',
+      '<button type="button" class="main wide" id="openInvite">打开老师发来的链接</button>');
+    $('openInvite').onclick=()=>joinByURL(lesson);
     status(explanation);
-    let key;
-    submit($('entryForm'), async () => {
-      const code = chosenCode();
-      if (key?.code !== code) key = {code, token:token()};
-      await service('guest', {...key, agree:true});
-      remember({kind:'person',token:key.token});
-      setLocation(lesson ? {lesson} : {});
-      await dashboard({lesson});
-    });
   }
   function expired(message) {
     entry('暂时无法打开练习', '<p>' + esc(message) + '</p>',
@@ -2320,8 +2705,8 @@ const OnlineStudent = (() => {
     const current = await service('preview',value);
     const name = esc(current.student.name || current.student.code);
     const heading = value.kind === 'task' ? '老师指定的练习' :
-      current.title || (current.shared ? '学生专属入口' : '继续自主练习');
-    entry(heading, `<p><strong>${name}</strong> · ${esc(current.student.code)}</p>
+      current.title || (value.kind==='free' ? '继续自由练习' : current.shared ? '学生专属入口' : '继续练习');
+    entry(heading, `<p><strong>${name}</strong>${classroomName(current.student)?'':' · '+esc(current.student.code)}</p>
       <p>${current.shared ? details : '继续读取你的在线练习记录。'}</p>`,
       submitButton(current.shared ? '同意并继续' : '继续练习') +
       '<a class="alt" href="' + esc(deskURL()) + '">返回学生入口</a>');
@@ -2332,12 +2717,14 @@ const OnlineStudent = (() => {
         prior?.studentId===current.student.id&&(value.kind==='task'||current.personalVerified)?prior:null;
       remember(identified,personal);
       const direct = value.kind === 'task' && !recovering;
-      setLocation(direct ? {open:'task'} : {});
-      await dashboard({direct});
+      const lesson = value.kind==='person'||value.kind==='free' ? fragment.get('lesson') : null;
+      setLocation(direct ? {open:'task'} : lesson ? {lesson} : {});
+      await dashboard({direct,lesson});
     });
   }
   async function join(invite, code = '', auto = false) {
-    const info = await service('class_preview',{invite});
+    const info = await service('class_preview',{invite,rooms:16});
+    if (info.classVersion === 16) return joinClassroom(invite, info.title);
     const prior = stored(personalKey);
     let personal;
     if (prior?.studentId && prior.studentId===stored(storageKey)?.studentId) {
@@ -2354,7 +2741,7 @@ const OnlineStudent = (() => {
     if (auto && personal?.code===code) return unlock(code,token());
     entry(info.title, aliasField(code) + '<p>' + details + '</p>',
       submitButton('同意并进入课堂') +
-      '<button type="button" class="outline wide" id="solo">自主练习（仅自己可见）</button>');
+      '<button type="button" class="outline wide" id="solo">自由练习</button>');
     let pending;
     submit($('entryForm'), async () => {
       const name = chosenCode();
@@ -2363,11 +2750,40 @@ const OnlineStudent = (() => {
     });
     $('solo').onclick = () => {
       const name = initials($('code').value);
-      remember(null);setLocation();
-      publicEntry(codeRE.test(name) ? name : '');
+      if(personal && (!name||personal.code===name)){
+        remember(prior,prior);go(deskURL());
+      }else{
+        remember(null);setLocation();
+        publicEntry();
+      }
     };
   }
-  function joinByURL() {
+  function joinClassroom(invite, title) {
+    entry(title, '<label for="code">中文姓名或姓名缩写</label>'+
+      '<input id="code" required autocomplete="off" maxlength="48" placeholder="例如 李晓明 或 LXM01">'+
+      '<p>进入后，本次到课和练习记录会同步给老师。</p>',
+      submitButton('进入课堂')+'<a class="alt" href="'+esc(deskURL())+'">返回学生入口</a>');
+    let pending;
+    submit($('entryForm'), async () => {
+      const name=$('code').value.trim().toUpperCase();
+      if(!codeRE.test(name)&&!/^[一-鿿㐀-䶿][一-鿿㐀-䶿· ]{0,47}$/u.test(name))
+        throw Error('请填写中文姓名或姓名缩写。');
+      if(pending?.name!==name)pending={name,token:token(),newPersonal:token()};
+      const prior=stored(personalKey)||stored(classroomDeviceKey,localStorage);
+      const result=await service('class_arrive',{invite,...pending,agree:true,personal:prior?.token});
+      const personalToken=result.issuedPersonal?pending.newPersonal:result.ownsPersonal?prior?.token:null;
+      const personal=personalToken?{kind:'person',token:personalToken,studentId:result.studentId}:null;
+      try{
+        // Only the currently confirmed person is remembered on a shared device.
+        if(personal)localStorage.setItem(classroomDeviceKey,JSON.stringify(personal));
+        else localStorage.removeItem(classroomDeviceKey);
+      }catch{}
+      remember({kind:'seat',token:pending.token,studentId:result.studentId},personal);
+      setLocation();
+      await dashboard();
+    });
+  }
+  function joinByURL(lesson = '') {
     popup('打开老师发来的链接','<p>粘贴阅读网站的完整链接。</p>'+
       '<input id="onlineInvite" type="url" aria-label="老师发来的链接" autocomplete="off">' +
       '<p id="inviteProblem" role="alert"></p><button id="openOnlineInvite" class="main wide">打开链接</button>');
@@ -2376,10 +2792,16 @@ const OnlineStudent = (() => {
       try {
         const target = new URL($('onlineInvite').value.trim());
         const data = new URLSearchParams(target.hash.slice(1));
+        const [kind,credential] = (data.get('resume')||'').split('.');
+        const canOpen = ['learn','group','exercise'].some(key=>ReadingLive.valid(data.get(key))) ||
+          sessionKinds.includes(kind) && ReadingLive.valid(credential);
         if (target.origin!==urlBase.origin || ![urlBase.pathname,urlBase.pathname+'index.html'].includes(target.pathname)
-            || !['learn','group','exercise'].some(key=>ReadingLive.valid(data.get(key)))) throw Error();
+            || !canOpen) throw Error();
+        if(lesson&&data.has('learn')&&!data.has('lesson')){
+          data.set('lesson',lesson);target.hash=data;
+        }
         go(target.href);
-      } catch { $('inviteProblem').textContent='请粘贴老师发来的阅读练习链接。'; }
+      } catch { $('inviteProblem').textContent='请粘贴老师发来的阅读练习链接，或使用本人的续做链接。'; }
     };
   }
   async function bootstrap() {
@@ -2394,7 +2816,7 @@ const OnlineStudent = (() => {
       if (fragment.has('group')) return await join(fragment.get('group'));
       if (fragment.has('resume')) {
         const [kind,credential] = fragment.get('resume').split('.');
-        if (!['person','seat','task'].includes(kind) || !ReadingLive.valid(credential)) throw Error('续做链接格式有误。');
+        if (!sessionKinds.includes(kind) || !ReadingLive.valid(credential)) throw Error('续做链接格式有误。');
         return await accept({kind,token:credential},true);
       }
       if (['live','joinKey','lookup','work','tasks'].some(key=>fragment.has(key))) {
@@ -2403,50 +2825,101 @@ const OnlineStudent = (() => {
       }
       access = stored(storageKey);
       if (!access) {
-        publicEntry(fragment.get('student')||'','',fragment.get('lesson')||'');
+        publicEntry('',fragment.get('lesson')||'');
         return;
       }
       await dashboard({attemptId:fragment.get('attempt'),direct:fragment.get('open')==='task',lesson:fragment.get('lesson')});
     } catch (error) {
       if (!fragment.size && error.code==='42501') {
         remember(null);
-        return publicEntry('',error.message);
+        return publicEntry(error.message);
       }
       expired(error.message);
     }
   }
 
+  let passageVersion;
   async function changeAttempt(ids, assignment, existing, auto = false) {
     const paper = resolve(ids);
-    let attempt = existing && await request('read',{id:existing.id});
-    let mode = auto && history.state?.attemptId === attempt?.id ? history.state?.mode : null;
-    if (attempt?.status !== 'submitted' && !['lookup','exam'].includes(mode)) {
-      mode = await chooseMode(paper,ids.length);
+    let attempt = existing && await recover(await request('read',{id:existing.id}));
+    const byPassage=passageVersion===16;
+    let mode = byPassage&&attempt ? attempt.practice?.phase||attempt.snapshot.mode :
+      attempt?.practice?.locked ? 'exam' :
+      auto && history.state?.attemptId === attempt?.id ? history.state?.mode : null;
+    if (attempt?.status !== 'submitted' && !['lookup','exam','choose'].includes(mode)) {
+      const first = paper.letters[0], passage = paper.set.parts[first];
+      mode = await chooseMode(paper,ids.length,byPassage?{
+        label:(passage.original?.letter||first)+' 篇',
+        count:passage.qs.length,
+        source:passage.original?.position.name||paper.set.name
+      }:null);
       if (!['lookup','exam'].includes(mode)) { setLocation(); return; }
     }
     $('home').inert = true;
     try {
-      attempt ||= await request('start',{assignmentId:assignment,itemIds:ids,mode});
+      attempt ||= await request('start',{assignmentId:assignment,itemIds:ids,mode,passages:passageVersion});
+      if (attempt.status !== 'submitted') {
+        if(byPassage){
+          if(attempt.practice?.flow!==16)
+            attempt=await call('passage_adopt',{id:attempt.id,revision:attempt.revision});
+          mode=attempt.practice.phase;
+        }else if(attempt.practice?.locked)mode='exam';
+        else if(mode==='exam'){
+          attempt = await call('exam_enter',{id:attempt.id,revision:attempt.revision});
+        }
+      }
       setLocation({attempt:attempt.id},{attemptId:attempt.id,mode});
-      await startReader(attempt, activeStudent, false, paper.name, () => go(deskURL()), mode);
+      await startReader(attempt, activeStudent, false, paper.name, () => go(deskURL()), mode,localDraft(attempt));
     } finally { $('home').inert = false; }
   }
 
   let activeStudent;
   let inboxTimer;
+  async function openFreePractice(desk) {
+    const source=access;
+    const personal = stored(personalKey);
+    if(personal?.studentId===desk.student.id){
+      try{
+        const current=await service('preview',personal);
+        if(access!==source)return;
+        if(current.shared&&current.student.id===desk.student.id){
+          remember(personal,personal);go(deskURL());return;
+        }
+      }catch(error){
+        if(error.code!=='42501')throw error;
+      }
+    }
+    if(access!==source)return;
+    if(desk.freePracticeVersion!==18)throw Error('请使用老师发来的学生专属链接进入自由练习。');
+    // Retain the same handoff if the response is lost or the student switches back to this task.
+    const handoffs=readRecovery(freeHandoffKey)||{};
+    const sourceKey=source.kind+':'+source.token;
+    let link=handoffs[sourceKey];
+    if(!ReadingLive.valid(link)){
+      link=token();
+      storeRecovery(freeHandoffKey,{...handoffs,[sourceKey]:link});
+    }
+    const result=await request('free_open',{newLink:link});
+    if(access!==source)return;
+    if(result.studentId!==desk.student.id)throw Error('学生身份有变化，请重新打开老师发来的链接。');
+    remember({kind:'free',token:link,studentId:result.studentId});
+    go(deskURL());
+  }
+
   async function dashboard({direct = false, attemptId, lesson} = {}) {
     clearTimeout(inboxTimer);
     const data = await request('desk');
-    activeStudent = data.student;
+    passageVersion=data.passageVersion;
+    activeStudent = {...data.student,displayName:data.lessonId?data.student.name||data.student.code:classroomName(data.student)};
     const {assignments,attempts} = data;
     const activeTasks = new Map();
     for (const a of attempts) if (a.assignmentId && !activeTasks.has(a.assignmentId)) activeTasks.set(a.assignmentId,a);
     const display = activeStudent.name || activeStudent.code;
-    const currentPersonal=stored(personalKey);
-    const canReturnToPersonal=currentPersonal?.studentId===data.student.id;
-    const inactive = data.closed || data.paused;
-    const scopeText = data.shared ? '作答、查词和依据同步给老师。' : '练习记录仅通过你的续做链接访问。';
-    const lessons = access.kind === 'person' ? TaskBook.lessons : [];
+    const inactive = data.closed || data.paused || data.lessonClosed;
+    const scopeText = data.shared ? '作答、查词和依据同步给老师。' : '原有练习可继续。开始新的自由练习请使用老师发来的链接。';
+    const canChoose = data.shared && (access.kind==='person'||access.kind==='free');
+    const inClass = access.kind==='seat';
+    const lessons = canChoose ? TaskBook.lessons : [];
     const requestedLesson = lessons.find(r=>String(r.skill)===lesson);
     const byId = id => attempts.find(a=>a.id===id);
     const title = a => resolve(a.itemIds).name;
@@ -2460,37 +2933,45 @@ const OnlineStudent = (() => {
     const cards = data.classes.length ? `<section class="box"><h2>受邀课堂</h2>${data.classes.map((row, i)=>
       '<button class="outline" data-room-index="'+i+'">进入 '+esc(row.title)+'</button>').join(' ')}</section>` : '';
     const wordLessons=lessons.length ? `<details class="box" id="onlineLessons" ${requestedLesson?'open':''}>
-      <summary>专项练习 · 换篇练 3 题</summary><div class="tools" id="onlineLessonButtons"></div>
-      <div id="onlineLessonPreview"></div><button class="main" type="button" id="onlineLessonStart" disabled>选择练习模式</button></details>` : '';
+      <summary>专项练习 · 同考点换篇</summary><div class="tools" id="onlineLessonButtons"></div>
+      <div class="tools" id="onlineLessonOptions" hidden>
+        <label>卷源 <select id="lessonSource"><option value="all">全部试卷</option>
+          ${TaskBook.groups.map(group=>'<option value="'+esc(group)+'">'+esc(TaskBook.groupName(group))+'</option>').join('')}</select></label>
+        <label>本组题数 <input type="number" id="lessonCount" min="1" value="5"></label>
+        <button type="button" class="outline" id="lessonRefresh">换一组</button>
+        <button type="button" class="outline" id="lessonRepeat" hidden>重新练本考点</button>
+      </div>
+      <p id="lessonAvailability" role="status"></p><div id="onlineLessonPreview"></div>
+      <button class="main" type="button" id="onlineLessonStart" disabled>选择练习模式</button></details>` : '';
     const historyRows=attempts.map(a=>`<div class="line"><div><b>${esc(title(a))}</b><small>${esc(summary(a))}</small></div>
       <div class="tools"><button class="outline" data-open-attempt="${esc(a.id)}" ${inactive&&a.status==='draft'?'disabled':''}>${a.status==='submitted'?'复盘':'继续'}</button>
-      ${!inactive&&a.status==='draft'?'<button class="flat" data-clear-attempt="'+esc(a.id)+'">清除进度</button>':''}</div></div>`).join('');
-    page(`<div class="welcome"><div><div class="kicker">${esc(data.title||'阅读练习')}　/　${esc(activeStudent.code)}</div>
-      <h1>${esc(display)}</h1><p>${data.closed?'课堂已结束。可回看已交试卷。':data.paused?'老师已暂停课堂。':scopeText}</p></div>
-      <div class="tools">${access.kind==='seat'||!data.shared?'<button class="outline" id="resumeLink">复制续做链接</button>':''}
-      ${access.kind!=='person'?'<button class="outline" id="leaveScope">自主练习'+
-        (canReturnToPersonal?'（同步给老师）':'（仅自己可见）')+'</button>':''}
+      ${!inactive&&a.status==='draft'&&!a.suiteLocked?'<button class="flat" data-clear-attempt="'+esc(a.id)+'">清除进度</button>':''}</div></div>`).join('');
+    page(`<div class="welcome"><div><div class="kicker">${esc(data.title||'阅读练习')}${activeStudent.displayName?'':'　/　'+esc(activeStudent.code)}</div>
+      <h1>${esc(display)}</h1><p>${data.closed?'课堂已结束。可回看已交试卷。':data.paused?'老师已暂停课堂。':data.lessonClosed?'本次课已结束。下次课继续使用老师发的原链接。':data.lessonId?'已进入课堂。'+scopeText:scopeText}</p></div>
+      <div class="tools">${inClass||access.kind==='free'||!data.shared?'<button class="outline" id="resumeLink">复制续做链接</button>':''}
+      ${access.kind==='task'||inClass?'<button class="outline" id="leaveScope">自由练习</button>':''}
       <button class="flat" id="change">退出此入口</button></div></div>
       ${cards}
       <section class="box" id="onlineTasks" ${!assignments.length?'hidden':''}><h2>老师布置的练习</h2><div id="onlineTaskRows">${assignmentRows()}</div></section>
-      ${access.kind!=='task'&&!inactive?`<section class="box"><h2>${data.title?'课堂选题':'自主练习'}</h2>
-        ${picker()}<button id="start" class="main wide">选择练习模式　→</button></section>` : ''}
+      ${(canChoose||inClass)&&!inactive?(data.lessonId?`<details class="box" id="roomPractice"><summary>开始课堂练习</summary>
+        ${picker()}<button id="start" class="main wide">选择练习模式　→</button></details>`:`<section class="box"><h2>${data.title?'课堂选题':'自由练习'}</h2>
+        ${picker()}<button id="start" class="main wide">选择练习模式　→</button></section>`) : ''}
       ${wordLessons}
       ${historyRows?'<section class="box"><h2>练习记录</h2>'+historyRows+'</section>':''}
-      ${access.kind==='person'?'<button class="flat" type="button" id="openInvite">打开老师发来的链接</button>':''}${modePicker()}`);
+      ${access.kind==='person'||access.kind==='free'?'<button class="flat" type="button" id="openInvite">打开老师发来的链接</button>':''}${modePicker()}`);
     $('home').hidden = false;
     if ($('start')) {
       wirePicker();
       $('start').onclick = e=>guard(e.currentTarget,()=>changeAttempt(chosen(),null,null));
     }
-    $('change').onclick = () => {remember(null);go(deskURL());};
-    if ($('leaveScope')) $('leaveScope').onclick = () => {
-      if(canReturnToPersonal)remember(currentPersonal,currentPersonal);
-      else remember(null);
-      go(deskURL());
+    $('change').onclick = () => {
+      try { localStorage.removeItem(classroomDeviceKey); } catch {}
+      storeRecovery(freeHandoffKey,null);
+      remember(null);go(deskURL());
     };
+    if ($('leaveScope')) $('leaveScope').onclick = e => guard(e.currentTarget,()=>openFreePractice(data));
     if ($('resumeLink')) $('resumeLink').onclick = () => copy(url({resume:access.kind+'.'+access.token}),'续做链接（仅本人使用）');
-    if ($('openInvite')) $('openInvite').onclick = joinByURL;
+    if ($('openInvite')) $('openInvite').onclick = () => joinByURL();
     document.querySelectorAll('[data-room-index]').forEach(button=>{
       button.onclick = () => guard(button,()=>join(data.classes[Number(button.dataset.roomIndex)].invite,activeStudent.code,true));
     });
@@ -2514,7 +2995,7 @@ const OnlineStudent = (() => {
       try {
         const latest = await request('desk');
         if (!$('screen').hidden || $('home').inert || $('modeChoice').open) return;
-        if (latest.closed!==data.closed||latest.paused!==data.paused) { go(deskURL()); return; }
+        if (latest.closed!==data.closed||latest.paused!==data.paused||latest.lessonClosed!==data.lessonClosed) { go(deskURL()); return; }
         if (JSON.stringify(latest.assignments)!==JSON.stringify(assignments)) {
           assignments.splice(0,assignments.length,...latest.assignments);
           $('onlineTasks').hidden=!assignments.length;
@@ -2535,26 +3016,67 @@ const OnlineStudent = (() => {
       button.onclick=()=>guard(button,async()=>{
         if (!confirm('清除这份未交练习的进度？')) return;
         const row=byId(button.dataset.clearAttempt);
-        await request('reset',{id:row.id,revision:row.revision});go(deskURL());
+        await request('reset',{id:row.id,revision:row.revision});
+        stash(row.id);storeRecovery(writeKey(row.id),null);go(deskURL());
       });
     });
     if (lessons.length) {
       let selected = requestedLesson;
+      let selection = [];
+      let offset = 0;
+      const repeat = new Set();
+      const lessonSettingsKey = storageKey+':lessonOptions:'+activeStudent.id;
+      try{
+        const options=JSON.parse(sessionStorage.getItem(lessonSettingsKey)||'null');
+        if(options){
+          $('lessonSource').value=options.source;
+          $('lessonCount').value=options.count;
+        }
+      }catch{}
       const buttons = lessons.map(row=>{
         const button = document.createElement('button');
         button.className='outline';button.textContent=TaskBook.skills[row.skill];
-        button.onclick=()=>{selected=row;paint();};
+        button.onclick=()=>{selected=row;offset=0;paint();};
         $('onlineLessonButtons').append(button);
         return button;
       });
-      function paint() {
+      function paint(keepOffset=false) {
+        if(!keepOffset)offset=0;
         buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(lessons[i]===selected)));
-        $('onlineLessonPreview').replaceChildren(...(selected?.practice||[]).map(id=>{
+        $('onlineLessonOptions').hidden=!selected;
+        if(!selected)return;
+        const group=$('lessonSource').value||'all';
+        const count=$('lessonCount');
+        const byPassage=TaskBook.practiceGroups(selected.skill,group);
+        const sourceOf=r=>r.code+'/'+r.letter;
+        const finished=repeat.has(selected.skill)?new Set():new Set(attempts.filter(a=>a.status==='submitted')
+          .flatMap(a=>a.itemIds.map(id=>TaskBook.lookup.get(id)))
+          .filter(r=>r?.skill===selected.skill).map(sourceOf));
+        const pilot=selected.practice.map(id=>TaskBook.lookup.get(id)).filter(r=>byPassage.has(sourceOf(r)));
+        const order=new Map(pilot.map(r=>[sourceOf(r),r]));
+        for(const [key,rows] of byPassage)if(!order.has(key))order.set(key,rows[0]);
+        const pool=[...order.values()].filter(r=>!finished.has(sourceOf(r)));
+        const limit=Math.min(pool.length,300);
+        count.max=limit;
+        count.disabled=!limit;
+        if(limit)count.value=Math.min(limit,Math.max(1,Math.floor(Number(count.value))||1));
+        const size=limit?Number(count.value):0;
+        selection=[...pool.slice(offset),...pool.slice(0,offset)].slice(0,size).map(r=>r.q.id);
+        $('onlineLessonPreview').replaceChildren(...selection.map(id=>{
           const line=document.createElement('p');line.textContent=TaskBook.lookup.get(id).source;return line;
         }));
-        $('onlineLessonStart').disabled=!selected;
+        $('lessonAvailability').textContent=pool.length?'此卷源共 '+byPassage.size+' 篇，还可练 '+pool.length+' 篇。':
+          byPassage.size?'此卷源的篇目均已练过。可换卷源或重新练本考点。':'此卷源没有该考点的题。';
+        $('onlineLessonStart').disabled=!size;
+        $('lessonRefresh').disabled=pool.length<2;
+        $('lessonRepeat').hidden=pool.length>0||!byPassage.size;
+        $('lessonRefresh').onclick=()=>{offset=(offset+(size<pool.length?size:1))%pool.length;paint(true);};
+        $('lessonRepeat').onclick=()=>{repeat.add(selected.skill);paint();};
+        try{sessionStorage.setItem(lessonSettingsKey,JSON.stringify({source:group,count:count.value}));}catch{}
       }
-      $('onlineLessonStart').onclick=e=>guard(e.currentTarget,()=>changeAttempt(selected.practice,null,null));
+      $('lessonSource').onchange=()=>paint();
+      $('lessonCount').onchange=()=>paint();
+      $('onlineLessonStart').onclick=e=>guard(e.currentTarget,()=>changeAttempt(selection,null,null));
       paint();
     }
     if (attemptId) {
@@ -2571,31 +3093,76 @@ const OnlineStudent = (() => {
 
   async function call(action, params) {
     const {token:unused,...fields}=params;
-    if (!['save','submit'].includes(action)) return request(action,fields);
+    if (!['save','submit','advance','exam_enter','exam_timer','passage_lookup','passage_adopt'].includes(action)) return request(action,fields);
     const {id}=fields;
     const earlier=uncertain.get(id);
-    const signature=JSON.stringify([action,fields.snapshot,fields.revision]);
+    const signature=JSON.stringify([action,fields.snapshot,fields.revision,fields.option]);
     if (earlier) {
       const acknowledged=await send(earlier);
       if (earlier.signature===signature) return acknowledged;
       if (acknowledged.status==='submitted')
         throw Object.assign(Error('答卷已交卷，请重新打开已保存的版本。'),{code:'40001'});
+      // Only autosaves can follow a pending autosave without reading the new server state first.
+      if (earlier.action!=='save' || action!=='save')
+        throw Object.assign(Error('已核对上次保存，请重新打开练习。'),{code:'40001'});
       fields.revision=acknowledged.revision;
     }
     return send({action,fields:{...fields,writeId:crypto.randomUUID()},signature});
   }
+  const writeKey=id=>storageKey+':write:'+id;
+  const draftKey=id=>storageKey+':draft:'+id;
+  function readRecovery(key) {
+    try { return JSON.parse(sessionStorage.getItem(key)); }
+    catch { return null; }
+  }
+  function storeRecovery(key,value) {
+    try { store(key,value); } catch {}
+  }
+  function stash(id,revision,snapshot) {
+    storeRecovery(draftKey(id),snapshot?{revision,snapshot}:null);
+  }
+  function localDraft(attempt) {
+    const backup=readRecovery(draftKey(attempt.id));
+    return attempt.status!=='submitted'&&backup?.revision===attempt.revision&&
+      (!attempt.practice?.current||backup.snapshot.letter===attempt.practice.current)?backup.snapshot:null;
+  }
+  async function recover(attempt) {
+    const key=writeKey(attempt.id);
+    const intent=readRecovery(key);
+    if(attempt.status==='submitted'){
+      storeRecovery(key,null);stash(attempt.id);return attempt;
+    }
+    if(!intent)return attempt;
+    let saved;
+    try { saved=await send(intent); }
+    catch(error){
+      if(error.code==='40001')return request('read',{id:attempt.id});
+      throw error;
+    }
+    if(saved.revision<attempt.revision)return attempt;
+    const backup=readRecovery(draftKey(attempt.id));
+    if(intent.action==='save'&&backup?.revision===intent.fields.revision&&saved.status!=='submitted'){
+      stash(attempt.id,saved.revision,backup.snapshot);
+    }
+    return saved;
+  }
   async function send(intent) {
-    uncertain.set(intent.fields.id,intent);
+    const id=intent.fields.id, key=writeKey(id);
+    uncertain.set(id,intent);
+    storeRecovery(key,intent);
+    function clear(){
+      uncertain.delete(id);storeRecovery(key,null);
+    }
     try {
       const saved=await request(intent.action,intent.fields);
-      uncertain.delete(intent.fields.id);
+      clear();
       return saved;
     } catch(error) {
-      if (['42501','40001','P0001','22023','22P02'].includes(error.code)) uncertain.delete(intent.fields.id);
+      if (['42501','40001','P0001','22023','22P02'].includes(error.code)) clear();
       throw error;
     }
   }
-  return {bootstrap,call,lookup:(action,items)=>request('context_'+action,{items})};
+  return {bootstrap,call,stash,lookup:(action,items,id,piece)=>request('context_'+action,{items,id,piece})};
 })();
 
 async function main(){
